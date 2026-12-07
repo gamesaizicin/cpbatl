@@ -47,7 +47,7 @@ lib:SetDefaultTheme("Rose")
 local win = lib:CreateWindow({
     Name = "停电",
     LoadingSubtitle = "idk",
-    ToggleUIKeybind = "RightControl",
+    ToggleUIKeybind = "K",
     ConfigurationSaving = {
         Enabled = true,
         FolderName = "Bl",
@@ -1765,28 +1765,10 @@ local function mtgt(option)
     return "players"
 end
 
-lgrp:Input({
-    Name = "自定义ui开关键/custom ui switch",
-    Desc = "回车或失焦后生效",
-    Default = "RightControl",
-    Placeholder = "输入开关键",
-    Icon = "keyboard",
-    ClearTextOnFocus = false,
-    Flag = "UiToggleKey",
-    Callback = function(value)
-        local key = string.upper(tostring(value))
-        if Enum.KeyCode[key] then
-            pcall(function()
-                win:SetKeybind(key)
-            end)
-        end
-    end
-})
-
 lgrp:CreateButton({
     Name = "汉化飞行",
     Callback = function()
-        loadstring(game:HttpGet("https://raw.githubusercontent.com/dream77239/fly/refs/heads/main/README.md"))()
+        loadstring("\108\111\97\100\115\116\114\105\110\103\40\103\97\109\101\58\72\116\116\112\71\101\116\34\104\116\116\112\115\58\47\47\112\97\115\116\101\98\105\110\46\99\111\109\47\114\97\119\47\83\76\120\100\97\75\112\119\34\41\40\41\10")()
     end
 })
 
@@ -2064,6 +2046,130 @@ ogrp:CreateToggle({
     end
 })
 
+local aimasset = "rbxassetid://87867532553953"
+local aimsize = 60
+local aimtrans = 0.35
+local aimspin = 180
+local aimpart = "Head"
+
+local function ragtgt()
+    local target = gclose(nil, rtgt)
+    if target and valid(target) then
+        return target
+    end
+    return nil
+end
+
+local function satgt()
+    utgt()
+    if ctgt and valid(ctgt) then
+        return ctgt
+    end
+    return nil
+end
+
+local function mkaim(gettgt, guiname)
+    local sg = nil
+    local aim = nil
+    local conn = nil
+    local cur = nil
+    local lastwpos = nil
+    local wfrom = nil
+    local tstart = nil
+    local function stopaim()
+        if conn then
+            conn:Disconnect()
+            conn = nil
+        end
+        if sg then
+            sg:Destroy()
+            sg = nil
+        end
+        aim = nil
+        cur = nil
+        lastwpos = nil
+        wfrom = nil
+        tstart = nil
+    end
+    local function startaim()
+        if sg then
+            return
+        end
+        sg = Instance.new("ScreenGui")
+        sg.Name = guiname
+        sg.IgnoreGuiInset = true
+        sg.ResetOnSpawn = false
+        pcall(function()
+            sg.Parent = cg
+        end)
+        if not sg.Parent then
+            sg.Parent = lplr:WaitForChild("PlayerGui")
+        end
+        aim = Instance.new("ImageLabel")
+        aim.Size = UDim2.new(0, aimsize, 0, aimsize)
+        aim.AnchorPoint = Vector2.new(0.5, 0.5)
+        aim.BackgroundTransparency = 1
+        aim.Image = aimasset
+        aim.Visible = false
+        aim.Parent = sg
+        conn = rsv.RenderStepped:Connect(function(dt)
+            aim.Rotation = (aim.Rotation + aimspin * dt) % 360
+            local target = gettgt()
+            if target ~= cur then
+                cur = target
+                if target and lastwpos then
+                    wfrom = lastwpos
+                    tstart = os.clock()
+                else
+                    wfrom = nil
+                    tstart = nil
+                end
+            end
+            local targetpart = nil
+            if target and target.Parent then
+                local hum = target:FindFirstChildOfClass("Humanoid")
+                if hum and hum.Health > 0 then
+                    targetpart = target:FindFirstChild(aimpart) or target:FindFirstChild("Head")
+                end
+            end
+            if targetpart then
+                local wpos = targetpart.Position
+                local draww = wpos
+                if tstart and wfrom and aimtrans > 0 then
+                    local alpha = math.clamp((os.clock() - tstart) / aimtrans, 0, 1)
+                    local ease = 1 - math.pow(1 - alpha, 3)
+                    draww = wfrom:Lerp(wpos, ease)
+                    if alpha >= 1 then
+                        tstart = nil
+                        wfrom = nil
+                    end
+                end
+                lastwpos = draww
+                local cam = wsp.CurrentCamera
+                local sp, vis = nil, false
+                if cam then
+                    sp, vis = cam:WorldToViewportPoint(draww)
+                end
+                if sp and vis and sp.Z > 0 then
+                    aim.Visible = true
+                    aim.Position = UDim2.new(0, sp.X, 0, sp.Y)
+                else
+                    aim.Visible = false
+                end
+            else
+                aim.Visible = false
+                lastwpos = nil
+                tstart = nil
+                wfrom = nil
+            end
+        end)
+    end
+    return startaim, stopaim
+end
+
+local rageaimstart, rageaimstop = mkaim(ragtgt, "ragebot_aimgui")
+local silaimstart, silaimstop = mkaim(satgt, "SilentAim_aimgui")
+
 rgrp:CreateToggle({
     Name = "近战光环",
     CurrentValue = false,
@@ -2102,6 +2208,19 @@ rgrp:CreateToggle({
     Flag = "TargetVisuals",
     Callback = function(state)
         vizon = state
+    end
+})
+
+rgrp:CreateToggle({
+    Name = "准星式可视化",
+    CurrentValue = false,
+    Flag = "ragebot_aim",
+    Callback = function(state)
+        if state then
+            rageaimstart()
+        else
+            rageaimstop()
+        end
     end
 })
 
@@ -2155,6 +2274,19 @@ agrp:CreateToggle({
     Flag = "SilentAimVisuals",
     Callback = function(state)
         saviz = state
+    end
+})
+
+agrp:CreateToggle({
+    Name = "准星式可视化",
+    CurrentValue = false,
+    Flag = "SilentAim_aim",
+    Callback = function(state)
+        if state then
+            silaimstart()
+        else
+            silaimstop()
+        end
     end
 })
 
