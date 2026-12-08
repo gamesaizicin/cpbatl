@@ -1495,6 +1495,7 @@ L.rsv.Heartbeat:Connect(function(dt)
     end
 end)
 
+
 task.spawn(function()
     while true do
         task.wait(L.rfd)
@@ -2524,9 +2525,8 @@ L.mkaim = function(gettgt, guiname)
                 end
             else
                 aim.Visible = false
-                lastwpos = nil
-                tstart = nil
                 wfrom = nil
+                tstart = nil
             end
         end)
     end
