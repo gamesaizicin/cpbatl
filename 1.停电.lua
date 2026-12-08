@@ -1909,372 +1909,368 @@ L.lgrp:CreateToggle({
         end
     end
 })
-L.mods = L.rps:WaitForChild("Mods", 30)
-L.idb = require(L.mods:WaitForChild("ItemDatabase", 30))
-L.tdb = require(L.mods:WaitForChild("TypeDatabase", 30))
+local Players = L.plrs
+local ReplicatedStorage = L.rps
 
-L.lson = false
-L.lsdst = 1000
-L.lstyp = nil
-L.lsroot = (typeof(gethui) == "function" and gethui()) or L.cg
-L.lsfs = 12
-L.lswd = 150
-L.lsint = 0.2
-L.lshit = true
+local player = L.lplr
+local lootEvents = ReplicatedStorage:WaitForChild("Events", 20):WaitForChild("Loot", 20)
+local resultRemote = lootEvents:WaitForChild("MinigameResult", 20)
 
-L.lsdef = (L.tdb.Default and L.tdb.Default.Color) or L.ice
-L.lstier = {
-    Tier1 = Color3.fromRGB(215, 215, 215),
-    Tier2 = Color3.fromRGB(110, 190, 255),
-    Tier3 = Color3.fromRGB(190, 120, 255),
-    ["Underground Crate"] = Color3.fromRGB(255, 190, 60),
-    FirstAidBox = Color3.fromRGB(255, 120, 140),
-}
-L.lsname = {
-    ["Safe"] = "保险箱",
-    ["Duffel Bag"] = "行李袋",
-    ["Military Crate"] = "军用箱",
-    ["Case"] = "手提箱",
-    ["First Aid Box"] = "急救箱",
-}
-L.lstn = {
-    Gun = "枪械",
-    Melee = "近战武器",
-    Gear = "装备",
-    Healing = "医疗",
-    Contraband = "违禁品",
-    Consumable = "消耗品",
-    Throwable = "投掷物",
-    Item = "普通物资",
-    Event = "活动",
-    Special = "稀有特殊",
-    Bounty = "赏金",
-    Red = "红色",
-    Blue = "蓝色",
-    Orange = "橙色",
-    Purple = "紫色",
-    Green = "绿色",
-    Gold = "金色",
-    Crimson = "深红",
-    Azure = "天蓝",
-    White = "白色",
-    Dark = "黑色",
+local playerGui = player:WaitForChild("PlayerGui", 20)
+local handler = playerGui:WaitForChild("Minigames", 20):WaitForChild("MinigameHandler", 20)
+local module = require(handler:WaitForChild("Minigames", 20))
+
+local originals = {
+    Lockpick = module.Lockpick,
+    SafeUnlock = module.SafeUnlock,
 }
 
-L.lsHex = function(col)
-    local r = math.floor(math.clamp(col.R, 0, 1) * 255 + 0.5)
-    local g = math.floor(math.clamp(col.G, 0, 1) * 255 + 0.5)
-    local b = math.floor(math.clamp(col.B, 0, 1) * 255 + 0.5)
-    return string.format("%02X%02X%02X", r, g, b)
-end
+local enabled = false
+local lastFire = 0
 
-L.lsEsc = function(txt)
-    txt = tostring(txt)
-    txt = txt:gsub("&", "&amp;")
-    txt = txt:gsub("<", "&lt;")
-    txt = txt:gsub(">", "&gt;")
-    return txt
-end
-
-L.lsNum = function(num)
-    local s = tostring(math.floor(num + 0.5))
-    local rv = s:reverse():gsub("(%d%d%d)", "%1,"):reverse()
-    return (rv:gsub("^,", ""))
-end
-
-L.lsItem = function(nm)
-    local inf = L.idb[nm]
-    local typ = inf and inf.Type
-    if typ then
-        local ent = L.tdb[typ]
-        if ent and ent.Color then
-            return typ, ent.Color
+local function pickTarget(...)
+    for i = 1, select("#", ...) do
+        local v = select(i, ...)
+        if typeof(v) == "Instance" then
+            return v
         end
     end
-    return nil, L.lsdef
+    return nil
 end
 
-L.lslist = {}
-L.lsmap = {}
-L.lsseen = {}
-for _, inf in pairs(L.idb) do
-    local typ = inf.Type
-    if typ and not L.lsseen[typ] then
-        local ent = L.tdb[typ]
-        if ent and ent.Color then
-            L.lsseen[typ] = true
-            table.insert(L.lslist, typ)
+local function solve(obj)
+    if not obj or not obj.Parent then
+        return false
+    end
+    local now = os.clock()
+    if now - lastFire < 0.15 then
+        return false
+    end
+    lastFire = now
+    local ok = pcall(function()
+        resultRemote:FireServer(obj, true)
+    end)
+    return ok
+end
+
+module.Lockpick = function(...)
+    if enabled then
+        local obj = pickTarget(...)
+        if obj and solve(obj) then
+            return true
         end
     end
-end
-table.sort(L.lslist, function(a, b)
-    local oa = (L.tdb[a] and L.tdb[a].Order) or 99
-    local ob = (L.tdb[b] and L.tdb[b].Order) or 99
-    if oa == ob then
-        return a < b
+    if originals.Lockpick then
+        return originals.Lockpick(...)
     end
-    return oa < ob
-end)
+    return false
+end
 
-L.lsopts = {}
-for _, typ in ipairs(L.lslist) do
-    local lbl = L.lstn[typ] or typ
-    if not L.lsmap[lbl] then
-        L.lsmap[lbl] = typ
-        table.insert(L.lsopts, lbl)
+module.SafeUnlock = function(...)
+    if enabled then
+        local obj = pickTarget(...)
+        if obj and solve(obj) then
+            return true
+        end
     end
-end
-if #L.lsopts == 0 then
-    table.insert(L.lsopts, "全部")
+    if originals.SafeUnlock then
+        return originals.SafeUnlock(...)
+    end
+    return false
 end
 
 L.lgrp:CreateToggle({
-    Name = "透视物资",
+    Name = "自动撬锁",
     CurrentValue = false,
-    Flag = "LootSenseEnabled",
-    Callback = function(value)
-        L.lson = value and true or false
-    end,
+    Flag = "autolockpick",
+    Callback = function(state)
+        enabled = state
+    end
 })
+local UserInputService = game:GetService("UserInputService")
 
-L.lgrp:CreateSlider({
-    Name = "物资透视距离",
-    Range = { 100, 10000 },
-    Increment = 10,
-    CurrentValue = 1000,
-    Suffix = " studs",
-    Flag = "LootSenseDistance",
-    Callback = function(value)
-        L.lsdst = tonumber(value) or 1000
-    end,
+local running = false
+local connections = {}
+local disabled = {}
+local handledButtons = {}
+local currentTable = nil
+local lootEvent = nil
+
+local function sourceOf(func)
+	local ok, source = pcall(debug.info, func, "s")
+	if ok and type(source) == "string" then
+		return source
+	end
+	return ""
+end
+
+local function disableGameHandlers(signal)
+	local list = getconnections(signal)
+	if not list then
+		return
+	end
+	for _, connection in ipairs(list) do
+		if string.find(sourceOf(connection.Function), "LootCore", 1, true) then
+			local ok = pcall(function()
+				connection:Disable()
+			end)
+			if ok then
+				table.insert(disabled, connection)
+			end
+		end
+	end
+end
+
+local function findTable(name)
+	if currentTable and currentTable.Parent then
+		if not name or currentTable:FindFirstChild(name) then
+			return currentTable
+		end
+	end
+
+	local character = L.lplr.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	local best = nil
+	local bestDistance = nil
+
+	for _, instance in ipairs(L.wsp:GetDescendants()) do
+		if instance:IsA("Folder") and instance.Name == "LootTable" and instance.Parent then
+			if not name or instance:FindFirstChild(name) then
+				local distance = 0
+				local part = instance.Parent
+				if root and part:IsA("BasePart") then
+					distance = (root.Position - part.Position).Magnitude
+				end
+				if not best or (bestDistance and distance < bestDistance) then
+					best = instance
+					bestDistance = distance
+				end
+			end
+		end
+	end
+
+	return best
+end
+
+local function takeItem(button)
+	local lootTable = findTable(button.Name)
+	if not lootTable then
+		return
+	end
+
+	local items = {}
+	for _, child in ipairs(lootTable:GetChildren()) do
+		if child.Name == button.Name then
+			table.insert(items, child)
+		end
+	end
+
+	if #items == 0 then
+		return
+	end
+
+	local wholeStack = #items > 1 and not UserInputService:IsKeyDown(Enum.KeyCode.LeftShift)
+
+	pcall(function()
+		if wholeStack then
+			lootEvent:FireServer(lootTable, items[1], true)
+		else
+			lootEvent:FireServer(lootTable, items[1])
+		end
+	end)
+end
+
+local function takeCurrency(kind)
+	local lootTable = findTable(nil)
+	if not lootTable then
+		return
+	end
+
+	local amount = lootTable:GetAttribute(kind)
+	if typeof(amount) ~= "number" or amount <= 0 then
+		return
+	end
+
+	pcall(function()
+		lootEvent:FireServer(lootTable, kind)
+	end)
+end
+
+local function setupItemButton(button)
+	if handledButtons[button] then
+		return
+	end
+	handledButtons[button] = true
+
+	disableGameHandlers(button.MouseButton1Click)
+
+	table.insert(connections, button.MouseButton1Click:Connect(function()
+		if running then
+			takeItem(button)
+		end
+	end))
+end
+
+local function stop()
+	if not running then
+		return
+	end
+	running = false
+
+	for _, connection in ipairs(connections) do
+		pcall(function()
+			connection:Disconnect()
+		end)
+	end
+	table.clear(connections)
+
+	for _, connection in ipairs(disabled) do
+		pcall(function()
+			connection:Enable()
+		end)
+	end
+	table.clear(disabled)
+	table.clear(handledButtons)
+	currentTable = nil
+	lootEvent = nil
+end
+
+local function start()
+	if running then
+		return
+	end
+	running = true
+
+	local events = L.rps:WaitForChild("Events", 20)
+	if not running then
+		return
+	end
+	if not events then
+		running = false
+		return
+	end
+
+	local lootFolder = events:WaitForChild("Loot", 20)
+	if not running then
+		return
+	end
+	if not lootFolder then
+		running = false
+		return
+	end
+
+	lootEvent = lootFolder:WaitForChild("LootObject", 20)
+	if not running then
+		return
+	end
+	if not lootEvent then
+		running = false
+		return
+	end
+
+	local playerGui = L.lplr:WaitForChild("PlayerGui")
+	if not running then
+		return
+	end
+
+	local mainGui = playerGui:WaitForChild("MainGui", 30)
+	if not running then
+		return
+	end
+	if not mainGui then
+		running = false
+		return
+	end
+
+	local lootFrame = mainGui:WaitForChild("LootFrame", 30)
+	if not running then
+		return
+	end
+	if not lootFrame then
+		running = false
+		return
+	end
+
+	local itemsFrame = lootFrame:WaitForChild("Items", 10)
+	if not running then
+		return
+	end
+	if not itemsFrame then
+		running = false
+		return
+	end
+
+	local list = itemsFrame:WaitForChild("List", 10)
+	if not running then
+		return
+	end
+	if not list then
+		running = false
+		return
+	end
+
+	for _, child in ipairs(list:GetChildren()) do
+		if child:IsA("GuiButton") then
+			setupItemButton(child)
+		end
+	end
+
+	table.insert(connections, list.ChildAdded:Connect(function(child)
+		if running and child:IsA("GuiButton") then
+			setupItemButton(child)
+		end
+	end))
+
+	table.insert(connections, lootEvent.OnClientEvent:Connect(function(lootTable)
+		if not running then
+			return
+		end
+		if typeof(lootTable) == "Instance" and lootTable:IsA("Folder") then
+			currentTable = lootTable
+		end
+	end))
+
+	local currencyFrame = lootFrame:WaitForChild("Currency", 10)
+	if not running then
+		return
+	end
+	if currencyFrame then
+		local cashTake = currencyFrame:FindFirstChild("Cash")
+		cashTake = cashTake and cashTake:FindFirstChild("Take")
+		if cashTake and cashTake:IsA("GuiButton") then
+			disableGameHandlers(cashTake.MouseButton1Click)
+			table.insert(connections, cashTake.MouseButton1Click:Connect(function()
+				if running then
+					takeCurrency("Cash")
+				end
+			end))
+		end
+
+		local valuablesTake = currencyFrame:FindFirstChild("Valuables")
+		valuablesTake = valuablesTake and valuablesTake:FindFirstChild("Take")
+		if valuablesTake and valuablesTake:IsA("GuiButton") then
+			disableGameHandlers(valuablesTake.MouseButton1Click)
+			table.insert(connections, valuablesTake.MouseButton1Click:Connect(function()
+				if running then
+					takeCurrency("Valuables")
+				end
+			end))
+		end
+	end
+end
+
+L.lgrp:CreateToggle({
+	Name = "快速拿箱子类物资",
+	CurrentValue = false,
+	Flag = "fasepickitem",
+	Callback = function(state)
+		if state then
+			start()
+		else
+			stop()
+		end
+	end
 })
-
-L.lgrp:CreateDropdown({
-    Name = "仅透视物资品质",
-    Options = L.lsopts,
-    MultipleOptions = true,
-    CurrentOption = {},
-    Flag = "LootSenseQuality",
-    Callback = function(options)
-        local set = nil
-        if type(options) == "table" then
-            for _, lbl in ipairs(options) do
-                local typ = L.lsmap[lbl]
-                if typ then
-                    set = set or {}
-                    set[typ] = true
-                end
-            end
-        elseif type(options) == "string" then
-            local typ = L.lsmap[options]
-            if typ then
-                set = { [typ] = true }
-            end
-        end
-        L.lstyp = set
-    end,
-})
-
-L.lsold = L.lsroot:FindFirstChild("LootSense")
-if L.lsold then
-    L.lsold:Destroy()
-end
-
-L.lsgui = Instance.new("ScreenGui")
-L.lsgui.Name = "LootSense"
-L.lsgui.ResetOnSpawn = false
-L.lsgui.IgnoreGuiInset = true
-L.lsgui.ZIndexBehavior = Enum.ZIndexBehavior.Global
-L.lsgui.DisplayOrder = 999
-L.lsgui.Parent = L.lsroot
-
-L.lsb = {}
-L.lsc = {}
-
-L.lsText = function(lb, rec)
-    local fld = lb:FindFirstChild("LootTable")
-    local pool = fld and fld:GetAttribute("LootPool")
-    local disp = fld and fld:GetAttribute("LootName")
-    if not disp then
-        disp = lb.Parent and lb.Parent.Name or "物资"
-    end
-    disp = L.lsname[disp] or tostring(disp)
-
-    local cnt, ord = {}, {}
-    if fld then
-        for _, chd in ipairs(fld:GetChildren()) do
-            if chd:IsA("ValueBase") then
-                local typ = L.lsItem(chd.Name)
-                if L.lstyp == nil or (typ ~= nil and L.lstyp[typ]) then
-                    if not cnt[chd.Name] then
-                        cnt[chd.Name] = 0
-                        table.insert(ord, chd.Name)
-                    end
-                    cnt[chd.Name] += 1
-                end
-            end
-        end
-    end
-
-    if #ord > 0 then
-        rec.had = true
-    end
-
-    local opd = fld and fld:GetAttribute("Opened") == true
-    local hid = L.lshit and #ord == 0 and (opd or rec.had == true)
-
-    local blk = {
-        '<font color="#' .. L.lsHex(L.lstier[pool] or L.ice) .. '">[' .. L.lsEsc(disp) .. "]</font>",
-    }
-
-    if #ord > 0 then
-        local lns = {}
-        for _, nm in ipairs(ord) do
-            local _, col = L.lsItem(nm)
-            local ln = '<font color="#' .. L.lsHex(col) .. '">' .. L.lsEsc(nm) .. "</font>"
-            if cnt[nm] > 1 then
-                ln ..= " x" .. cnt[nm]
-            end
-            table.insert(lns, ln)
-        end
-        table.insert(blk, table.concat(lns, "\n"))
-    end
-
-    if fld then
-        local mny = {}
-        local csh = fld:GetAttribute("Cash") or 0
-        local val = fld:GetAttribute("Valuables") or 0
-        if csh > 0 then
-            table.insert(mny, '<font color="#65FF54">$' .. L.lsNum(csh) .. "</font>")
-        end
-        if val > 0 then
-            table.insert(mny, '<font color="#FFE23E">$' .. L.lsNum(val) .. "</font>")
-        end
-        if #mny > 0 then
-            table.insert(blk, table.concat(mny, "  "))
-        end
-    end
-
-    return table.concat(blk, "\n"), hid
-end
-
-L.lsUpd = function(rec)
-    if not rec.lb.Parent then
-        return
-    end
-    local ok, txt, hid = pcall(L.lsText, rec.lb, rec)
-    if not ok or hid then
-        rec.gui.Enabled = false
-        return
-    end
-    if txt ~= rec.last then
-        rec.last = txt
-        rec.lbl.Text = txt
-        local n = 1
-        for _ in string.gmatch(txt, "\n") do
-            n += 1
-        end
-        rec.gui.Size = UDim2.fromOffset(L.lswd, L.lsfs * n + 6)
-    end
-    rec.gui.Enabled = true
-end
-
-L.lsReg = function(lb)
-    if L.lsb[lb] or not lb:IsA("BasePart") then
-        return
-    end
-    local rec = { lb = lb, last = false, had = false }
-
-    local gui = Instance.new("BillboardGui")
-    gui.Name = "LootSense"
-    gui.Adornee = lb
-    gui.AlwaysOnTop = true
-    gui.LightInfluence = 0
-    gui.ClipsDescendants = false
-    gui.Size = UDim2.fromOffset(L.lswd, L.lsfs + 6)
-    gui.StudsOffsetWorldSpace = Vector3.new(0, 2, 0)
-    gui.Enabled = false
-    gui.Parent = L.lsgui
-
-    local lbl = Instance.new("TextLabel")
-    lbl.Name = "Info"
-    lbl.BackgroundTransparency = 1
-    lbl.Size = UDim2.fromScale(1, 1)
-    lbl.Text = ""
-    lbl.TextSize = L.lsfs
-    lbl.Font = Enum.Font.SourceSansSemibold
-    lbl.TextColor3 = L.ice
-    lbl.TextStrokeTransparency = 0.6
-    lbl.TextStrokeColor3 = Color3.fromRGB(0, 0, 0)
-    lbl.TextXAlignment = Enum.TextXAlignment.Center
-    lbl.TextYAlignment = Enum.TextYAlignment.Center
-    lbl.TextWrapped = false
-    lbl.RichText = true
-    lbl.Parent = gui
-
-    rec.gui = gui
-    rec.lbl = lbl
-    L.lsb[lb] = rec
-end
-
-L.lsDel = function(lb)
-    local rec = L.lsb[lb]
-    if not rec then
-        return
-    end
-    L.lsb[lb] = nil
-    if rec.gui then
-        rec.gui:Destroy()
-    end
-end
-
-task.spawn(function()
-    for _, des in ipairs(L.wsp:GetDescendants()) do
-        if des.Name == "LootBase" and des:IsA("BasePart") then
-            pcall(L.lsReg, des)
-        end
-    end
-end)
-
-table.insert(L.lsc, L.wsp.DescendantAdded:Connect(function(ins)
-    if ins.Name == "LootBase" and ins:IsA("BasePart") then
-        pcall(L.lsReg, ins)
-    elseif ins.Name == "LootTable" and ins.Parent and ins.Parent.Name == "LootBase" then
-        pcall(L.lsReg, ins.Parent)
-    end
-end))
-
-L.lsacc = 0
-table.insert(L.lsc, L.rsv.RenderStepped:Connect(function(dt)
-    L.lsacc += dt
-    if L.lsacc < L.lsint then
-        return
-    end
-    L.lsacc = 0
-
-    if not L.lson then
-        for _, rec in pairs(L.lsb) do
-            if rec.gui then
-                rec.gui.Enabled = false
-            end
-        end
-        return
-    end
-
-    local chr = L.lplr.Character
-    local rtp = chr and chr:FindFirstChild("HumanoidRootPart")
-    local org = rtp and rtp.Position or L.cam0.CFrame.Position
-
-    for lb, rec in pairs(L.lsb) do
-        if not lb.Parent then
-            L.lsDel(lb)
-        elseif (lb.Position - org).Magnitude <= L.lsdst then
-            L.lsUpd(rec)
-        else
-            rec.gui.Enabled = false
-        end
-    end
-end))
 L.lgrp:CreateToggle({
     Name = "穿墙",
     CurrentValue = false,
