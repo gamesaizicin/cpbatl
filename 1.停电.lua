@@ -41,6 +41,10 @@ L.norg = false
 L.mst = nil
 L.lbat = 0
 L.lhat = 0
+L.savizOn = false
+L.savizRig = nil
+L.savizAng = 0
+L.savizSpd = math.rad(30)
 
 L.lib = loadstring(game:HttpGet("https://raw.githubusercontent.com/gamesaizicin/-ui/refs/heads/main/2"))()
 L.lib:SetDefaultTheme("Rose")
@@ -2533,14 +2537,78 @@ L.rageaimstart, L.rageaimstop = L.mkaim(L.ragtgt, "ragebot_aimgui")
 L.silaimstart, L.silaimstop = L.mkaim(L.satgt, "SilentAim_aimgui")
 
 L.rgrp:CreateToggle({
-    Name = "近战光环",
+    Name = "杀戮光环",
     CurrentValue = false,
     Flag = "MeleeAura",
     Callback = function(state)
         L.meon = state
     end
 })
+L.rgrp:CreateToggle({
+    Name = "杀戮光环范围可视化",
+    CurrentValue = false,
+    Flag = "MeleeAurasee",
+    Callback = function(state)
+        L.savizOn = state
+        if L.savizRig then
+            L.savizRig:Destroy()
+            L.savizRig = nil
+        end
+        if not state then
+            return
+        end
+        local rig = Instance.new("Part")
+        rig.Name = "SavizRig"
+        rig.Anchored = true
+        rig.CanCollide = false
+        rig.CanQuery = false
+        rig.CanTouch = false
+        rig.Transparency = 1
+        rig.Size = Vector3.new(0.1, 0.1, 0.1)
+        rig.CFrame = CFrame.new(0, -100, 0)
+        rig.Parent = L.wsp
+        L.savizRig = rig
+        local rr = 22
+        local n = 72
+        for i = 1, n do
+            local a = (i - 1) * (math.pi * 2 / n)
+            local seg = Instance.new("Part")
+            seg.Name = "SavizSeg"
+            seg.Anchored = false
+            seg.CanCollide = false
+            seg.CanQuery = false
+            seg.CanTouch = false
+            seg.Material = Enum.Material.Neon
+            seg.Color = Color3.fromRGB(50, 150, 255)
+            seg.Size = Vector3.new(1.4, 0.12, 0.25)
+            seg.CFrame = rig.CFrame * CFrame.new(math.cos(a) * rr, 0, math.sin(a) * rr) * CFrame.Angles(0, -a, 0)
+            seg.Parent = rig
+            local w = Instance.new("WeldConstraint")
+            w.Part0 = rig
+            w.Part1 = seg
+            w.Parent = seg
+        end
+    end
+})
 
+L.rsv.RenderStepped:Connect(function(dt)
+    if not L.savizOn or not L.savizRig then
+        return
+    end
+    local ch = L.lchar and L.lchar()
+    if not ch then
+        return
+    end
+    local root = ch:FindFirstChild("HumanoidRootPart")
+    if not root then
+        return
+    end
+    L.savizAng = L.savizAng - L.savizSpd * dt
+    if L.savizAng <= -math.pi * 2 then
+        L.savizAng = L.savizAng + math.pi * 2
+    end
+    L.savizRig.CFrame = CFrame.new(root.Position - Vector3.new(0, 2.5, 0)) * CFrame.Angles(0, L.savizAng, 0)
+end)
 L.rgrp:CreateToggle({
     Name = "ragebot",
     CurrentValue = false,
