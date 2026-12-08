@@ -47,7 +47,7 @@ lib:SetDefaultTheme("Rose")
 local win = lib:CreateWindow({
     Name = "停电",
     LoadingSubtitle = "idk",
-    ToggleUIKeybind = "K",
+    ToggleUIKeybind = "RightControl",
     ConfigurationSaving = {
         Enabled = true,
         FolderName = "Bl",
@@ -1765,6 +1765,24 @@ local function mtgt(option)
     return "players"
 end
 
+lgrp:Input({
+    Name = "自定义ui开关键/custom ui switch",
+    Desc = "回车或失焦后生效",
+    Default = "RightControl",
+    Placeholder = "输入开关键",
+    Icon = "keyboard",
+    ClearTextOnFocus = false,
+    Flag = "UiToggleKey",
+    Callback = function(value)
+        local key = string.upper(tostring(value))
+        if Enum.KeyCode[key] then
+            pcall(function()
+                win:SetKeybind(key)
+            end)
+        end
+    end
+})
+
 lgrp:CreateButton({
     Name = "汉化飞行",
     Callback = function()
@@ -1908,7 +1926,372 @@ lgrp:CreateToggle({
         end
     end
 })
+local mods = rps:WaitForChild("Mods", 30)
+local idb = require(mods:WaitForChild("ItemDatabase", 30))
+local tdb = require(mods:WaitForChild("TypeDatabase", 30))
 
+local lson = false
+local lsdst = 1000
+local lstyp = nil
+local lsroot = (typeof(gethui) == "function" and gethui()) or cg
+local lsfs = 12
+local lswd = 150
+local lsint = 0.2
+local lshit = true
+
+local lsdef = (tdb.Default and tdb.Default.Color) or ice
+local lstier = {
+    Tier1 = Color3.fromRGB(215, 215, 215),
+    Tier2 = Color3.fromRGB(110, 190, 255),
+    Tier3 = Color3.fromRGB(190, 120, 255),
+    ["Underground Crate"] = Color3.fromRGB(255, 190, 60),
+    FirstAidBox = Color3.fromRGB(255, 120, 140),
+}
+local lsname = {
+    ["Safe"] = "保险箱",
+    ["Duffel Bag"] = "行李袋",
+    ["Military Crate"] = "军用箱",
+    ["Case"] = "手提箱",
+    ["First Aid Box"] = "急救箱",
+}
+local lstn = {
+    Gun = "枪械",
+    Melee = "近战武器",
+    Gear = "装备",
+    Healing = "医疗",
+    Contraband = "违禁品",
+    Consumable = "消耗品",
+    Throwable = "投掷物",
+    Item = "普通物资",
+    Event = "活动",
+    Special = "稀有特殊",
+    Bounty = "赏金",
+    Red = "红色",
+    Blue = "蓝色",
+    Orange = "橙色",
+    Purple = "紫色",
+    Green = "绿色",
+    Gold = "金色",
+    Crimson = "深红",
+    Azure = "天蓝",
+    White = "白色",
+    Dark = "黑色",
+}
+
+local function lsHex(col)
+    local r = math.floor(math.clamp(col.R, 0, 1) * 255 + 0.5)
+    local g = math.floor(math.clamp(col.G, 0, 1) * 255 + 0.5)
+    local b = math.floor(math.clamp(col.B, 0, 1) * 255 + 0.5)
+    return string.format("%02X%02X%02X", r, g, b)
+end
+
+local function lsEsc(txt)
+    txt = tostring(txt)
+    txt = txt:gsub("&", "&amp;")
+    txt = txt:gsub("<", "&lt;")
+    txt = txt:gsub(">", "&gt;")
+    return txt
+end
+
+local function lsNum(num)
+    local s = tostring(math.floor(num + 0.5))
+    local rv = s:reverse():gsub("(%d%d%d)", "%1,"):reverse()
+    return (rv:gsub("^,", ""))
+end
+
+local function lsItem(nm)
+    local inf = idb[nm]
+    local typ = inf and inf.Type
+    if typ then
+        local ent = tdb[typ]
+        if ent and ent.Color then
+            return typ, ent.Color
+        end
+    end
+    return nil, lsdef
+end
+
+local lslist = {}
+local lsmap = {}
+local lsseen = {}
+for _, inf in pairs(idb) do
+    local typ = inf.Type
+    if typ and not lsseen[typ] then
+        local ent = tdb[typ]
+        if ent and ent.Color then
+            lsseen[typ] = true
+            table.insert(lslist, typ)
+        end
+    end
+end
+table.sort(lslist, function(a, b)
+    local oa = (tdb[a] and tdb[a].Order) or 99
+    local ob = (tdb[b] and tdb[b].Order) or 99
+    if oa == ob then
+        return a < b
+    end
+    return oa < ob
+end)
+
+local lsopts = {}
+for _, typ in ipairs(lslist) do
+    local lbl = lstn[typ] or typ
+    if not lsmap[lbl] then
+        lsmap[lbl] = typ
+        table.insert(lsopts, lbl)
+    end
+end
+if #lsopts == 0 then
+    table.insert(lsopts, "全部")
+end
+
+lgrp:CreateToggle({
+    Name = "透视物资",
+    CurrentValue = false,
+    Flag = "LootSenseEnabled",
+    Callback = function(value)
+        lson = value and true or false
+    end,
+})
+
+lgrp:CreateSlider({
+    Name = "物资透视距离",
+    Range = { 100, 10000 },
+    Increment = 10,
+    CurrentValue = 1000,
+    Suffix = " studs",
+    Flag = "LootSenseDistance",
+    Callback = function(value)
+        lsdst = tonumber(value) or 1000
+    end,
+})
+
+lgrp:CreateDropdown({
+    Name = "仅透视物资品质",
+    Options = lsopts,
+    MultipleOptions = true,
+    CurrentOption = {},
+    Flag = "LootSenseQuality",
+    Callback = function(options)
+        local set = nil
+        if type(options) == "table" then
+            for _, lbl in ipairs(options) do
+                local typ = lsmap[lbl]
+                if typ then
+                    set = set or {}
+                    set[typ] = true
+                end
+            end
+        elseif type(options) == "string" then
+            local typ = lsmap[options]
+            if typ then
+                set = { [typ] = true }
+            end
+        end
+        lstyp = set
+    end,
+})
+
+local lsold = lsroot:FindFirstChild("LootSense")
+if lsold then
+    lsold:Destroy()
+end
+
+local lsgui = Instance.new("ScreenGui")
+lsgui.Name = "LootSense"
+lsgui.ResetOnSpawn = false
+lsgui.IgnoreGuiInset = true
+lsgui.ZIndexBehavior = Enum.ZIndexBehavior.Global
+lsgui.DisplayOrder = 999
+lsgui.Parent = lsroot
+
+local lsb = {}
+local lsc = {}
+
+local function lsText(lb, rec)
+    local fld = lb:FindFirstChild("LootTable")
+    local pool = fld and fld:GetAttribute("LootPool")
+    local disp = fld and fld:GetAttribute("LootName")
+    if not disp then
+        disp = lb.Parent and lb.Parent.Name or "物资"
+    end
+    disp = lsname[disp] or tostring(disp)
+
+    local cnt, ord = {}, {}
+    if fld then
+        for _, chd in ipairs(fld:GetChildren()) do
+            if chd:IsA("ValueBase") then
+                local typ = lsItem(chd.Name)
+                if lstyp == nil or (typ ~= nil and lstyp[typ]) then
+                    if not cnt[chd.Name] then
+                        cnt[chd.Name] = 0
+                        table.insert(ord, chd.Name)
+                    end
+                    cnt[chd.Name] += 1
+                end
+            end
+        end
+    end
+
+    if #ord > 0 then
+        rec.had = true
+    end
+
+    local opd = fld and fld:GetAttribute("Opened") == true
+    local hid = lshit and #ord == 0 and (opd or rec.had == true)
+
+    local blk = {
+        '<font color="#' .. lsHex(lstier[pool] or ice) .. '">[' .. lsEsc(disp) .. "]</font>",
+    }
+
+    if #ord > 0 then
+        local lns = {}
+        for _, nm in ipairs(ord) do
+            local _, col = lsItem(nm)
+            local ln = '<font color="#' .. lsHex(col) .. '">' .. lsEsc(nm) .. "</font>"
+            if cnt[nm] > 1 then
+                ln ..= " x" .. cnt[nm]
+            end
+            table.insert(lns, ln)
+        end
+        table.insert(blk, table.concat(lns, "\n"))
+    end
+
+    if fld then
+        local mny = {}
+        local csh = fld:GetAttribute("Cash") or 0
+        local val = fld:GetAttribute("Valuables") or 0
+        if csh > 0 then
+            table.insert(mny, '<font color="#65FF54">$' .. lsNum(csh) .. "</font>")
+        end
+        if val > 0 then
+            table.insert(mny, '<font color="#FFE23E">$' .. lsNum(val) .. "</font>")
+        end
+        if #mny > 0 then
+            table.insert(blk, table.concat(mny, "  "))
+        end
+    end
+
+    return table.concat(blk, "\n"), hid
+end
+
+local function lsUpd(rec)
+    if not rec.lb.Parent then
+        return
+    end
+    local ok, txt, hid = pcall(lsText, rec.lb, rec)
+    if not ok or hid then
+        rec.gui.Enabled = false
+        return
+    end
+    if txt ~= rec.last then
+        rec.last = txt
+        rec.lbl.Text = txt
+        local n = 1
+        for _ in string.gmatch(txt, "\n") do
+            n += 1
+        end
+        rec.gui.Size = UDim2.fromOffset(lswd, lsfs * n + 6)
+    end
+    rec.gui.Enabled = true
+end
+
+local function lsReg(lb)
+    if lsb[lb] or not lb:IsA("BasePart") then
+        return
+    end
+    local rec = { lb = lb, last = false, had = false }
+
+    local gui = Instance.new("BillboardGui")
+    gui.Name = "LootSense"
+    gui.Adornee = lb
+    gui.AlwaysOnTop = true
+    gui.LightInfluence = 0
+    gui.ClipsDescendants = false
+    gui.Size = UDim2.fromOffset(lswd, lsfs + 6)
+    gui.StudsOffsetWorldSpace = Vector3.new(0, 2, 0)
+    gui.Enabled = false
+    gui.Parent = lsgui
+
+    local lbl = Instance.new("TextLabel")
+    lbl.Name = "Info"
+    lbl.BackgroundTransparency = 1
+    lbl.Size = UDim2.fromScale(1, 1)
+    lbl.Text = ""
+    lbl.TextSize = lsfs
+    lbl.Font = Enum.Font.SourceSansSemibold
+    lbl.TextColor3 = ice
+    lbl.TextStrokeTransparency = 0.6
+    lbl.TextStrokeColor3 = Color3.fromRGB(0, 0, 0)
+    lbl.TextXAlignment = Enum.TextXAlignment.Center
+    lbl.TextYAlignment = Enum.TextYAlignment.Center
+    lbl.TextWrapped = false
+    lbl.RichText = true
+    lbl.Parent = gui
+
+    rec.gui = gui
+    rec.lbl = lbl
+    lsb[lb] = rec
+end
+
+local function lsDel(lb)
+    local rec = lsb[lb]
+    if not rec then
+        return
+    end
+    lsb[lb] = nil
+    if rec.gui then
+        rec.gui:Destroy()
+    end
+end
+
+task.spawn(function()
+    for _, des in ipairs(wsp:GetDescendants()) do
+        if des.Name == "LootBase" and des:IsA("BasePart") then
+            pcall(lsReg, des)
+        end
+    end
+end)
+
+table.insert(lsc, wsp.DescendantAdded:Connect(function(ins)
+    if ins.Name == "LootBase" and ins:IsA("BasePart") then
+        pcall(lsReg, ins)
+    elseif ins.Name == "LootTable" and ins.Parent and ins.Parent.Name == "LootBase" then
+        pcall(lsReg, ins.Parent)
+    end
+end))
+
+local lsacc = 0
+table.insert(lsc, rsv.RenderStepped:Connect(function(dt)
+    lsacc += dt
+    if lsacc < lsint then
+        return
+    end
+    lsacc = 0
+
+    if not lson then
+        for _, rec in pairs(lsb) do
+            if rec.gui then
+                rec.gui.Enabled = false
+            end
+        end
+        return
+    end
+
+    local chr = lplr.Character
+    local rtp = chr and chr:FindFirstChild("HumanoidRootPart")
+    local org = rtp and rtp.Position or cam0.CFrame.Position
+
+    for lb, rec in pairs(lsb) do
+        if not lb.Parent then
+            lsDel(lb)
+        elseif (lb.Position - org).Magnitude <= lsdst then
+            lsUpd(rec)
+        else
+            rec.gui.Enabled = false
+        end
+    end
+end))
 lgrp:CreateToggle({
     Name = "穿墙",
     CurrentValue = false,
@@ -2046,130 +2429,6 @@ ogrp:CreateToggle({
     end
 })
 
-local aimasset = "rbxassetid://87867532553953"
-local aimsize = 60
-local aimtrans = 0.35
-local aimspin = 180
-local aimpart = "Head"
-
-local function ragtgt()
-    local target = gclose(nil, rtgt)
-    if target and valid(target) then
-        return target
-    end
-    return nil
-end
-
-local function satgt()
-    utgt()
-    if ctgt and valid(ctgt) then
-        return ctgt
-    end
-    return nil
-end
-
-local function mkaim(gettgt, guiname)
-    local sg = nil
-    local aim = nil
-    local conn = nil
-    local cur = nil
-    local lastwpos = nil
-    local wfrom = nil
-    local tstart = nil
-    local function stopaim()
-        if conn then
-            conn:Disconnect()
-            conn = nil
-        end
-        if sg then
-            sg:Destroy()
-            sg = nil
-        end
-        aim = nil
-        cur = nil
-        lastwpos = nil
-        wfrom = nil
-        tstart = nil
-    end
-    local function startaim()
-        if sg then
-            return
-        end
-        sg = Instance.new("ScreenGui")
-        sg.Name = guiname
-        sg.IgnoreGuiInset = true
-        sg.ResetOnSpawn = false
-        pcall(function()
-            sg.Parent = cg
-        end)
-        if not sg.Parent then
-            sg.Parent = lplr:WaitForChild("PlayerGui")
-        end
-        aim = Instance.new("ImageLabel")
-        aim.Size = UDim2.new(0, aimsize, 0, aimsize)
-        aim.AnchorPoint = Vector2.new(0.5, 0.5)
-        aim.BackgroundTransparency = 1
-        aim.Image = aimasset
-        aim.Visible = false
-        aim.Parent = sg
-        conn = rsv.RenderStepped:Connect(function(dt)
-            aim.Rotation = (aim.Rotation + aimspin * dt) % 360
-            local target = gettgt()
-            if target ~= cur then
-                cur = target
-                if target and lastwpos then
-                    wfrom = lastwpos
-                    tstart = os.clock()
-                else
-                    wfrom = nil
-                    tstart = nil
-                end
-            end
-            local targetpart = nil
-            if target and target.Parent then
-                local hum = target:FindFirstChildOfClass("Humanoid")
-                if hum and hum.Health > 0 then
-                    targetpart = target:FindFirstChild(aimpart) or target:FindFirstChild("Head")
-                end
-            end
-            if targetpart then
-                local wpos = targetpart.Position
-                local draww = wpos
-                if tstart and wfrom and aimtrans > 0 then
-                    local alpha = math.clamp((os.clock() - tstart) / aimtrans, 0, 1)
-                    local ease = 1 - math.pow(1 - alpha, 3)
-                    draww = wfrom:Lerp(wpos, ease)
-                    if alpha >= 1 then
-                        tstart = nil
-                        wfrom = nil
-                    end
-                end
-                lastwpos = draww
-                local cam = wsp.CurrentCamera
-                local sp, vis = nil, false
-                if cam then
-                    sp, vis = cam:WorldToViewportPoint(draww)
-                end
-                if sp and vis and sp.Z > 0 then
-                    aim.Visible = true
-                    aim.Position = UDim2.new(0, sp.X, 0, sp.Y)
-                else
-                    aim.Visible = false
-                end
-            else
-                aim.Visible = false
-                lastwpos = nil
-                tstart = nil
-                wfrom = nil
-            end
-        end)
-    end
-    return startaim, stopaim
-end
-
-local rageaimstart, rageaimstop = mkaim(ragtgt, "ragebot_aimgui")
-local silaimstart, silaimstop = mkaim(satgt, "SilentAim_aimgui")
-
 rgrp:CreateToggle({
     Name = "近战光环",
     CurrentValue = false,
@@ -2208,19 +2467,6 @@ rgrp:CreateToggle({
     Flag = "TargetVisuals",
     Callback = function(state)
         vizon = state
-    end
-})
-
-rgrp:CreateToggle({
-    Name = "准星式可视化",
-    CurrentValue = false,
-    Flag = "ragebot_aim",
-    Callback = function(state)
-        if state then
-            rageaimstart()
-        else
-            rageaimstop()
-        end
     end
 })
 
@@ -2274,19 +2520,6 @@ agrp:CreateToggle({
     Flag = "SilentAimVisuals",
     Callback = function(state)
         saviz = state
-    end
-})
-
-agrp:CreateToggle({
-    Name = "准星式可视化",
-    CurrentValue = false,
-    Flag = "SilentAim_aim",
-    Callback = function(state)
-        if state then
-            silaimstart()
-        else
-            silaimstop()
-        end
     end
 })
 
