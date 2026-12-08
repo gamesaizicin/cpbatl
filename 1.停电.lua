@@ -2124,14 +2124,14 @@ L.lsText = function(lb, rec)
     local hid = L.lshit and #ord == 0 and (opd or rec.had == true)
 
     local blk = {
-        '<font color="#' .. lsHex(L.lstier[pool] or L.ice) .. '">[' .. lsEsc(disp) .. "]</font>",
+        '<font color="#' .. L.lsHex(L.lstier[pool] or L.ice) .. '">[' .. L.lsEsc(disp) .. "]</font>",
     }
 
     if #ord > 0 then
         local lns = {}
         for _, nm in ipairs(ord) do
             local _, col = L.lsItem(nm)
-            local ln = '<font color="#' .. lsHex(col) .. '">' .. lsEsc(nm) .. "</font>"
+            local ln = '<font color="#' .. L.lsHex(col) .. '">' .. L.lsEsc(nm) .. "</font>"
             if cnt[nm] > 1 then
                 ln ..= " x" .. cnt[nm]
             end
@@ -2145,10 +2145,10 @@ L.lsText = function(lb, rec)
         local csh = fld:GetAttribute("Cash") or 0
         local val = fld:GetAttribute("Valuables") or 0
         if csh > 0 then
-            table.insert(mny, '<font color="#65FF54">$' .. lsNum(csh) .. "</font>")
+            table.insert(mny, '<font color="#65FF54">$' .. L.lsNum(csh) .. "</font>")
         end
         if val > 0 then
-            table.insert(mny, '<font color="#FFE23E">$' .. lsNum(val) .. "</font>")
+            table.insert(mny, '<font color="#FFE23E">$' .. L.lsNum(val) .. "</font>")
         end
         if #mny > 0 then
             table.insert(blk, table.concat(mny, "  "))
