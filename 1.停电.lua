@@ -1,53 +1,54 @@
-local plrs = game:GetService("Players")
-local tws = game:GetService("TweenService")
-local rsv = game:GetService("RunService")
-local wsp = game:GetService("Workspace")
-local rps = game:GetService("ReplicatedStorage")
-local cg = game:GetService("CoreGui")
-local lplr = plrs.LocalPlayer
-local cam0 = wsp.CurrentCamera
-local cyan = Color3.fromRGB(0, 200, 255)
-local acct = Color3.fromRGB(89, 145, 246)
-local dblue = Color3.fromRGB(30, 90, 255)
-local ice = Color3.fromRGB(180, 230, 255)
-local pcol = Color3.fromRGB(100, 95, 245)
-local tex = "rbxassetid://7151778302"
+local L = {}
+L.plrs = game:GetService("Players")
+L.tws = game:GetService("TweenService")
+L.rsv = game:GetService("RunService")
+L.wsp = game:GetService("Workspace")
+L.rps = game:GetService("ReplicatedStorage")
+L.cg = game:GetService("CoreGui")
+L.lplr = L.plrs.LocalPlayer
+L.cam0 = L.wsp.CurrentCamera
+L.cyan = Color3.fromRGB(0, 200, 255)
+L.acct = Color3.fromRGB(89, 145, 246)
+L.dblue = Color3.fromRGB(30, 90, 255)
+L.ice = Color3.fromRGB(180, 230, 255)
+L.pcol = Color3.fromRGB(100, 95, 245)
+L.tex = "rbxassetid://7151778302"
 
-local tron = false
-local otron = false
-local infsta = false
-local beon = true
-local hson = true
-local rfd = 0.05
-local gunon = false
-local meon = false
-local vizon = false
-local saon = false
-local saviz = false
-local wchk = false
-local hpart = "Head"
-local hchc = 100
-local fovs = 100
-local rld = false
-local rtgt = "players"
-local stgt = "players"
-local ctgt = nil
-local leid = nil
-local rpmon = false
-local nrcon = false
-local nofd = false
-local norg = false
-local mst = nil
-local lbat = 0
-local lhat = 0
+L.tron = false
+L.otron = false
+L.infsta = false
+L.beon = true
+L.hson = true
+L.rfd = 0.05
+L.gunon = false
+L.meon = false
+L.vizon = false
+L.saon = false
+L.saviz = false
+L.wchk = false
+L.hpart = "Head"
+L.hchc = 100
+L.fovs = 100
+L.rld = false
+L.rtgt = "players"
+L.stgt = "players"
+L.ctgt = nil
+L.leid = nil
+L.rpmon = false
+L.nrcon = false
+L.nofd = false
+L.norg = false
+L.mst = nil
+L.lbat = 0
+L.lhat = 0
 
-local lib = loadstring(game:HttpGet("https://raw.githubusercontent.com/gamesaizicin/-ui/refs/heads/main/2"))()
-lib:SetDefaultTheme("Rose")
+L.lib = loadstring(game:HttpGet("https://raw.githubusercontent.com/gamesaizicin/-ui/refs/heads/main/2"))()
+L.lib:SetDefaultTheme("Rose")
 
-local win = lib:CreateWindow({
+L.win = L.lib:CreateWindow({
     Name = "停电",
     LoadingSubtitle = "idk",
-    ToggleUIKeybind = "RightControl",
+    ToggleUIKeybind = "K",
     ConfigurationSaving = {
         Enabled = true,
         FolderName = "Bl",
@@ -61,71 +62,71 @@ local win = lib:CreateWindow({
     }
 })
 
-local tab = win:CreateTab({ Name = "主要功能", Icon = "house" })
-local lgrp = tab:AddLeftGroupbox({ Name = "本地修改", Icon = "user" })
-local ogrp = tab:AddLeftGroupbox({ Name = "其他", Icon = "list" })
-local rgrp = tab:AddRightGroupbox({ Name = "暴力", Icon = "hand-fist" })
-local agrp = tab:AddRightGroupbox({ Name = "子追", Icon = "crosshair" })
-local stab = win:CreateTab({ Name = "设置", Icon = "settings" })
+L.tab = L.win:CreateTab({ Name = "主要功能", Icon = "house" })
+L.lgrp = L.tab:AddLeftGroupbox({ Name = "本地修改", Icon = "user" })
+L.ogrp = L.tab:AddLeftGroupbox({ Name = "其他", Icon = "list" })
+L.rgrp = L.tab:AddRightGroupbox({ Name = "暴力", Icon = "hand-fist" })
+L.agrp = L.tab:AddRightGroupbox({ Name = "子追", Icon = "crosshair" })
+L.stab = L.win:CreateTab({ Name = "设置", Icon = "settings" })
 
-local function gmst()
-    if mst then
-        return mst
+L.gmst = function()
+    if L.mst then
+        return L.mst
     end
     local gmok, gmmods = pcall(getloadedmodules)
     for _, mod in ipairs((gmok and type(gmmods) == "table") and gmmods or {}) do
         if mod:IsA("ModuleScript") and mod.Name == "Main" then
             local ok, res = pcall(require, mod)
             if ok and type(res) == "table" and type(rawget(res, "Fire")) == "function" then
-                mst = res
-                return mst
+                L.mst = res
+                return L.mst
             end
         end
     end
     return nil
 end
 
-local qcap = 16
-local dpf = 3
-local mtls = 18
-local tlife = 2.5
-local tps = 12
-local rstep = 6
-local mrays = 36
-local bud = 0.005
-local bwid = 1.6
-local tlen = 0.45
-local tspd = 5
-local moff = 60
-local mlen = 4
-local lcm = Color3.fromRGB(120, 110, 255)
-local lcc = Color3.fromRGB(215, 210, 255)
-local ocm = Color3.fromRGB(255, 60, 60)
-local occ = Color3.fromRGB(255, 205, 200)
-local dbg = false
-local tlogn = 0
+L.qcap = 16
+L.dpf = 3
+L.mtls = 18
+L.tlife = 2.5
+L.tps = 12
+L.rstep = 6
+L.mrays = 36
+L.bud = 0.005
+L.bwid = 1.6
+L.tlen = 0.45
+L.tspd = 5
+L.moff = 60
+L.mlen = 4
+L.lcm = Color3.fromRGB(120, 110, 255)
+L.lcc = Color3.fromRGB(215, 210, 255)
+L.ocm = Color3.fromRGB(255, 60, 60)
+L.occ = Color3.fromRGB(255, 205, 200)
+L.dbg = false
+L.tlogn = 0
 
-local tfold = Instance.new("Folder")
-tfold.Name = "BallisticTrails"
-tfold.Parent = workspace
+L.tfold = Instance.new("Folder")
+L.tfold.Name = "BallisticTrails"
+L.tfold.Parent = workspace
 
-local tque, tqlen = {}, 0
-local ttrls, tcnt = {}, 0
-local twsta, twcnt = 0, 0
-local tpaus = 0
-local mcache, mckey = nil, nil
+L.tque, L.tqlen = {}, 0
+L.ttrls, L.tcnt = {}, 0
+L.twsta, L.twcnt = 0, 0
+L.tpaus = 0
+L.mcache, L.mckey = nil, nil
 
-local function dlog(msg)
-    if not dbg then
+L.dlog = function(msg)
+    if not L.dbg then
         return
     end
-    tlogn = tlogn + 1
-    if tlogn <= 20 then
+    L.tlogn = L.tlogn + 1
+    if L.tlogn <= 20 then
         warn("[BallisticTrail] " .. msg)
     end
 end
 
-local function wpos(inst)
+L.wpos = function(inst)
     if not inst then
         return nil
     end
@@ -138,14 +139,14 @@ local function wpos(inst)
     return nil
 end
 
-local function fmuz(root)
+L.fmuz = function(root)
     if not root then
         return nil
     end
-    return wpos(root:FindFirstChild("Muzzle", true))
+    return L.wpos(root:FindFirstChild("Muzzle", true))
 end
 
-local function ftip(model, lookdir)
+L.ftip = function(model, lookdir)
     local bestpart, bestdot = nil, -math.huge
     for _, part in ipairs(model:GetDescendants()) do
         if part:IsA("BasePart") then
@@ -163,8 +164,8 @@ local function ftip(model, lookdir)
     return bestpart.Position + lookdir * half
 end
 
-local function camroots()
-    local camera = wsp.CurrentCamera
+L.camroots = function()
+    local camera = L.wsp.CurrentCamera
     local list = {}
     if camera then
         local vm = camera:FindFirstChild("ViewModel")
@@ -179,18 +180,18 @@ local function camroots()
     return list
 end
 
-local function lstart(data)
-    local camera = wsp.CurrentCamera
+L.lstart = function(data)
+    local camera = L.wsp.CurrentCamera
     local ref = camera and camera.CFrame.Position
     local cands = {}
     local gunmodel = data and data.GunModel
     if typeof(gunmodel) == "Instance" then
         cands[#cands + 1] = { gunmodel, "GunModel" }
     end
-    for _, root in ipairs(camroots()) do
+    for _, root in ipairs(L.camroots()) do
         cands[#cands + 1] = { root, "CameraViewModel" }
     end
-    local ch = lplr.Character
+    local ch = L.lplr.Character
     if ch then
         local tool = ch:FindFirstChildOfClass("Tool")
         if tool then
@@ -203,44 +204,44 @@ local function lstart(data)
         end
     end
     for _, ent in ipairs(cands) do
-        local pos = fmuz(ent[1])
+        local pos = L.fmuz(ent[1])
         if pos then
-            if not ref or (pos - ref).Magnitude <= moff then
-                mcache = { muzzle = ent[1]:FindFirstChild("Muzzle", true) }
-                mckey = ent[2]
+            if not ref or (pos - ref).Magnitude <= L.moff then
+                L.mcache = { muzzle = ent[1]:FindFirstChild("Muzzle", true) }
+                L.mckey = ent[2]
                 return pos
             end
-            dlog("skip muzzle from " .. ent[2] .. " offset=" .. string.format("%.1f", (pos - ref).Magnitude))
+            L.dlog("skip muzzle from " .. ent[2] .. " offset=" .. string.format("%.1f", (pos - ref).Magnitude))
         end
     end
     local lookdir = camera and camera.CFrame.LookVector or Vector3.new(0, 0, -1)
     for _, ent in ipairs(cands) do
-        local pos = ftip(ent[1], lookdir)
-        if pos and (not ref or (pos - ref).Magnitude <= moff) then
-            mcache = { muzzle = nil }
-            mckey = ent[2] .. "(front)"
+        local pos = L.ftip(ent[1], lookdir)
+        if pos and (not ref or (pos - ref).Magnitude <= L.moff) then
+            L.mcache = { muzzle = nil }
+            L.mckey = ent[2] .. "(front)"
             return pos
         end
     end
     return nil
 end
 
-local function ostart(data, origin)
-    local pos = fmuz(data and data.GunModel)
+L.ostart = function(data, origin)
+    local pos = L.fmuz(data and data.GunModel)
     return pos or origin
 end
 
-local function isloc(data, origin)
-    local ch = lplr.Character
+L.isloc = function(data, origin)
+    local ch = L.lplr.Character
     if data then
         if typeof(data.Character) == "Instance" then
             return data.Character == ch
         end
         if typeof(data.Player) == "Instance" then
-            return data.Player == lplr
+            return data.Player == L.lplr
         end
     end
-    local camera = wsp.CurrentCamera
+    local camera = L.wsp.CurrentCamera
     if camera and typeof(origin) == "Vector3" and (origin - camera.CFrame.Position).Magnitude < 10 then
         return true
     end
@@ -251,42 +252,42 @@ local function isloc(data, origin)
     return false
 end
 
-local function push(origin, dir, data)
-    if tqlen >= qcap then
+L.push = function(origin, dir, data)
+    if L.tqlen >= L.qcap then
         return
     end
-    tqlen = tqlen + 1
-    local slot = tque[tqlen]
+    L.tqlen = L.tqlen + 1
+    local slot = L.tque[L.tqlen]
     if slot then
         slot[1], slot[2], slot[3] = origin, dir, data
     else
-        tque[tqlen] = { origin, dir, data }
+        L.tque[L.tqlen] = { origin, dir, data }
     end
 end
 
-local function pop()
-    if tqlen == 0 then
+L.pop = function()
+    if L.tqlen == 0 then
         return nil
     end
-    local slot = tque[1]
-    for i = 2, tqlen do
-        tque[i - 1] = tque[i]
+    local slot = L.tque[1]
+    for i = 2, L.tqlen do
+        L.tque[i - 1] = L.tque[i]
     end
-    tque[tqlen] = nil
-    tqlen = tqlen - 1
+    L.tque[L.tqlen] = nil
+    L.tqlen = L.tqlen - 1
     return slot
 end
 
-local rparams = RaycastParams.new()
-rparams.IgnoreWater = true
-rparams.FilterType = Enum.RaycastFilterType.Exclude
+L.rparams = RaycastParams.new()
+L.rparams.IgnoreWater = true
+L.rparams.FilterType = Enum.RaycastFilterType.Exclude
 pcall(function()
-    rparams.CollisionGroup = "RayCasts"
+    L.rparams.CollisionGroup = "RayCasts"
 end)
 
-local function bfilter(data, shooterchar)
+L.bfilter = function(data, shooterchar)
     local filter = { workspace.Debris }
-    local lch = lplr.Character
+    local lch = L.lplr.Character
     if typeof(shooterchar) == "Instance" and shooterchar.Parent then
         filter[#filter + 1] = shooterchar
     end
@@ -301,11 +302,11 @@ local function bfilter(data, shooterchar)
             filter[#filter + 1] = data.Tool
         end
     end
-    for _, root in ipairs(camroots()) do
+    for _, root in ipairs(L.camroots()) do
         filter[#filter + 1] = root
     end
-    if mcache and mcache.muzzle then
-        local owner = mcache.muzzle:FindFirstAncestorOfClass("Model")
+    if L.mcache and L.mcache.muzzle then
+        local owner = L.mcache.muzzle:FindFirstAncestorOfClass("Model")
         if owner then
             filter[#filter + 1] = owner
         end
@@ -313,7 +314,7 @@ local function bfilter(data, shooterchar)
     return filter
 end
 
-local function simul(startpos, dirunit, settings, shooterchar, data)
+L.simul = function(startpos, dirunit, settings, shooterchar, data)
     local firing = settings and settings.Firing
     local speed = firing and firing.Velocity
     local gravity = firing and firing.Gravity
@@ -324,22 +325,22 @@ local function simul(startpos, dirunit, settings, shooterchar, data)
     if type(maxrange) ~= "number" or maxrange <= 0 then
         maxrange = 300
     end
-    rparams.FilterDescendantsInstances = bfilter(data, shooterchar)
+    L.rparams.FilterDescendantsInstances = L.bfilter(data, shooterchar)
     if type(speed) ~= "number" or speed <= 1 then
-        local result = workspace:Raycast(startpos, dirunit * maxrange, rparams)
+        local result = workspace:Raycast(startpos, dirunit * maxrange, L.rparams)
         if result and (result.Position - startpos).Magnitude > 0.5 then
             return result.Position
         end
-        return startpos + dirunit * mlen
+        return startpos + dirunit * L.mlen
     end
-    local step = math.min(rstep, maxrange)
+    local step = math.min(L.rstep, maxrange)
     local dt = step / speed
     local pos = startpos
     local vel = dirunit * speed
     local traveled = 0
-    for _ = 1, math.min(mrays, math.ceil(maxrange / step)) do
+    for _ = 1, math.min(L.mrays, math.ceil(maxrange / step)) do
         local nextpos = pos + vel * dt
-        local result = workspace:Raycast(pos, nextpos - pos, rparams)
+        local result = workspace:Raycast(pos, nextpos - pos, L.rparams)
         vel = vel + Vector3.new(0, gravity * dt, 0)
         if result then
             if (result.Position - startpos).Magnitude > 0.5 then
@@ -354,13 +355,13 @@ local function simul(startpos, dirunit, settings, shooterchar, data)
             break
         end
     end
-    if (pos - startpos).Magnitude < mlen then
-        pos = startpos + dirunit * mlen
+    if (pos - startpos).Magnitude < L.mlen then
+        pos = startpos + dirunit * L.mlen
     end
     return pos
 end
 
-local function tbeam(a1, a2, color, w0, w1, trans)
+L.tbeam = function(a1, a2, color, w0, w1, trans)
     local beam = Instance.new("Beam")
     beam.Attachment0 = a1
     beam.Attachment1 = a2
@@ -373,20 +374,20 @@ local function tbeam(a1, a2, color, w0, w1, trans)
     beam.CurveSize1 = 0
     beam.Width0 = w0
     beam.Width1 = w1
-    beam.Texture = tex
+    beam.Texture = L.tex
     beam.TextureMode = Enum.TextureMode.Wrap
-    beam.TextureLength = tlen
-    beam.TextureSpeed = tspd
+    beam.TextureLength = L.tlen
+    beam.TextureSpeed = L.tspd
     beam.Transparency = NumberSequence.new(trans)
-    beam.Parent = tfold
+    beam.Parent = L.tfold
     return beam
 end
 
-local function dtrls(index)
-    local trl = ttrls[index]
-    ttrls[index] = ttrls[#ttrls]
-    ttrls[#ttrls] = nil
-    tcnt = tcnt - 1
+L.dtrls = function(index)
+    local trl = L.ttrls[index]
+    L.ttrls[index] = L.ttrls[#L.ttrls]
+    L.ttrls[#L.ttrls] = nil
+    L.tcnt = L.tcnt - 1
     for _, beam in ipairs(trl.beams) do
         pcall(function()
             beam:Destroy()
@@ -399,70 +400,70 @@ local function dtrls(index)
     end
 end
 
-local function sptrls(origin, dir, data)
+L.sptrls = function(origin, dir, data)
     if typeof(dir) ~= "Vector3" or dir.Magnitude < 0.0001 then
         return
     end
-    local ismine = isloc(data, origin)
-    if ismine and not tron then
+    local ismine = L.isloc(data, origin)
+    if ismine and not L.tron then
         return
     end
-    if not ismine and not otron then
+    if not ismine and not L.otron then
         return
     end
     local now = os.clock()
-    if tcnt >= mtls then
+    if L.tcnt >= L.mtls then
         return
     end
-    if now - twsta >= 1 then
-        twsta = now
-        twcnt = 0
+    if now - L.twsta >= 1 then
+        L.twsta = now
+        L.twcnt = 0
     end
-    if twcnt >= tps then
+    if L.twcnt >= L.tps then
         return
     end
-    twcnt = twcnt + 1
+    L.twcnt = L.twcnt + 1
     local shooterchar = data and data.Character
     local startpos, source
     if ismine then
-        startpos = lstart(data)
-        source = mckey
+        startpos = L.lstart(data)
+        source = L.mckey
     else
-        startpos = ostart(data, origin)
+        startpos = L.ostart(data, origin)
         source = "other"
     end
     if typeof(startpos) ~= "Vector3" then
         startpos = typeof(origin) == "Vector3" and origin or nil
     end
     if not startpos then
-        local camera = wsp.CurrentCamera
+        local camera = L.wsp.CurrentCamera
         startpos = camera and camera.CFrame.Position or nil
     end
     if typeof(startpos) ~= "Vector3" then
         return
     end
-    local endpos = simul(startpos, dir.Unit, data and data.Settings, shooterchar, data)
-    if (endpos - startpos).Magnitude < mlen * 0.5 then
-        endpos = startpos + dir.Unit * mlen
+    local endpos = L.simul(startpos, dir.Unit, data and data.Settings, shooterchar, data)
+    if (endpos - startpos).Magnitude < L.mlen * 0.5 then
+        endpos = startpos + dir.Unit * L.mlen
     end
-    dlog(string.format("local=%s source=%s start=(%.1f, %.1f, %.1f)", tostring(ismine), tostring(source), startpos.X, startpos.Y, startpos.Z))
-    local cmain = ismine and lcm or ocm
-    local ccore = ismine and lcc or occ
+    L.dlog(string.format("local=%s source=%s start=(%.1f, %.1f, %.1f)", tostring(ismine), tostring(source), startpos.X, startpos.Y, startpos.Z))
+    local cmain = ismine and L.lcm or L.ocm
+    local ccore = ismine and L.lcc or L.occ
     local atts = Instance.new("Attachment")
     atts.WorldPosition = startpos
-    atts.Parent = tfold
+    atts.Parent = L.tfold
     local atte = Instance.new("Attachment")
     atte.WorldPosition = endpos
-    atte.Parent = tfold
+    atte.Parent = L.tfold
     local beams = {
-        tbeam(atts, atte, cmain, bwid, bwid * 0.25, 0.15),
-        tbeam(atts, atte, ccore, bwid * 0.45, bwid * 0.1, 0.45)
+        L.tbeam(atts, atte, cmain, L.bwid, L.bwid * 0.25, 0.15),
+        L.tbeam(atts, atte, ccore, L.bwid * 0.45, L.bwid * 0.1, 0.45)
     }
-    ttrls[#ttrls + 1] = { attachments = { atts, atte }, beams = beams, born = now }
-    tcnt = tcnt + 1
+    L.ttrls[#L.ttrls + 1] = { attachments = { atts, atte }, beams = beams, born = now }
+    L.tcnt = L.tcnt + 1
 end
 
-local function pargs(...)
+L.pargs = function(...)
     local fvec, svec, data
     local n = select("#", ...)
     for i = 1, n do
@@ -483,29 +484,29 @@ local function pargs(...)
     return fvec, svec, data
 end
 
-local function clrtrls()
-    for i = #ttrls, 1, -1 do
-        dtrls(i)
+L.clrtrls = function()
+    for i = #L.ttrls, 1, -1 do
+        L.dtrls(i)
     end
 end
 
-local bhok, bhnd = pcall(require, rps:WaitForChild("GunStorage"):WaitForChild("Mods"):WaitForChild("BulletHandler"))
-if bhok and type(bhnd) == "table" then
-    local ofire = rawget(bhnd, "Fire")
+L.bhok, L.bhnd = pcall(require, L.rps:WaitForChild("GunStorage"):WaitForChild("Mods"):WaitForChild("BulletHandler"))
+if L.bhok and type(L.bhnd) == "table" then
+    local ofire = rawget(L.bhnd, "Fire")
     if type(ofire) == "function" then
         local trjhook = function(...)
-            if tron or otron then
-                local ok, a, b, c = pcall(pargs, ...)
+            if L.tron or L.otron then
+                local ok, a, b, c = pcall(L.pargs, ...)
                 if ok then
-                    pcall(push, a, b, c)
+                    pcall(L.push, a, b, c)
                 end
             end
             return ofire(...)
         end
-        rawset(bhnd, "Fire", trjhook)
-        if rawget(bhnd, "Fire") ~= trjhook then
+        rawset(L.bhnd, "Fire", trjhook)
+        if rawget(L.bhnd, "Fire") ~= trjhook then
             pcall(function()
-                rawset(bhnd, "Fire", ofire)
+                rawset(L.bhnd, "Fire", ofire)
             end)
             warn("[停电v1.3] 弹道可视化挂点未能安装, 已自动跳过(其他功能正常)")
         end
@@ -516,119 +517,119 @@ else
     warn("[停电v1.3] BulletHandler 模块加载失败, 弹道可视化已跳过(其他功能正常)")
 end
 
-rsv.Heartbeat:Connect(function()
+L.rsv.Heartbeat:Connect(function()
     local now = os.clock()
-    for i = #ttrls, 1, -1 do
-        local trl = ttrls[i]
+    for i = #L.ttrls, 1, -1 do
+        local trl = L.ttrls[i]
         if trl then
-            local e = (now - trl.born) / tlife
+            local e = (now - trl.born) / L.tlife
             if e >= 1 then
-                dtrls(i)
+                L.dtrls(i)
             else
                 local fade = 1 - e
                 for _, beam in ipairs(trl.beams) do
-                    beam.Width0 = bwid * fade * 1.4
-                    beam.Width1 = bwid * fade * 0.3
+                    beam.Width0 = L.bwid * fade * 1.4
+                    beam.Width1 = L.bwid * fade * 0.3
                     beam.Transparency = NumberSequence.new(math.clamp(1 - fade * 1.6, 0, 1))
                 end
             end
         end
     end
-    if now < tpaus or tcnt >= mtls or tqlen == 0 then
+    if now < L.tpaus or L.tcnt >= L.mtls or L.tqlen == 0 then
         return
     end
     local started = now
     local drawn = 0
-    while drawn < dpf and tqlen > 0 and tcnt < mtls do
-        local slot = pop()
+    while drawn < L.dpf and L.tqlen > 0 and L.tcnt < L.mtls do
+        local slot = L.pop()
         if not slot then
             break
         end
-        pcall(sptrls, slot[1], slot[2], slot[3])
+        pcall(L.sptrls, slot[1], slot[2], slot[3])
         drawn = drawn + 1
-        if os.clock() - started > bud then
+        if os.clock() - started > L.bud then
             break
         end
     end
-    if drawn > 0 and os.clock() - started > bud then
-        tpaus = os.clock() + 0.4
+    if drawn > 0 and os.clock() - started > L.bud then
+        L.tpaus = os.clock() + 0.4
     end
 end)
 
-local mhit = rps:WaitForChild("MeleeStorage"):WaitForChild("Events"):WaitForChild("Hit")
-local mswg = rps:WaitForChild("MeleeStorage"):WaitForChild("Events"):WaitForChild("Swing")
-local gshot = rps:WaitForChild("GunStorage"):WaitForChild("Events"):WaitForChild("Shoot")
-local ghit = rps:WaitForChild("GunStorage"):WaitForChild("Events"):WaitForChild("Hit")
-local rlev = rps:WaitForChild("GunStorage"):WaitForChild("Events"):WaitForChild("Reload")
-local dmev = rps:WaitForChild("Events"):WaitForChild("Player"):WaitForChild("Damage")
-local rgev = rps:WaitForChild("Events"):WaitForChild("Player"):WaitForChild("Ragdoll")
-local stev = rps:WaitForChild("Events"):WaitForChild("Player"):WaitForChild("Stamina")
+L.mhit = L.rps:WaitForChild("MeleeStorage"):WaitForChild("Events"):WaitForChild("Hit")
+L.mswg = L.rps:WaitForChild("MeleeStorage"):WaitForChild("Events"):WaitForChild("Swing")
+L.gshot = L.rps:WaitForChild("GunStorage"):WaitForChild("Events"):WaitForChild("Shoot")
+L.ghit = L.rps:WaitForChild("GunStorage"):WaitForChild("Events"):WaitForChild("Hit")
+L.rlev = L.rps:WaitForChild("GunStorage"):WaitForChild("Events"):WaitForChild("Reload")
+L.dmev = L.rps:WaitForChild("Events"):WaitForChild("Player"):WaitForChild("Damage")
+L.rgev = L.rps:WaitForChild("Events"):WaitForChild("Player"):WaitForChild("Ragdoll")
+L.stev = L.rps:WaitForChild("Events"):WaitForChild("Player"):WaitForChild("Stamina")
 
-local npcf = workspace:WaitForChild("NPCs")
-local chrf = workspace:WaitForChild("Chars")
-local atkf = workspace:WaitForChild("ActiveTasks")
+L.npcf = workspace:WaitForChild("NPCs")
+L.chrf = workspace:WaitForChild("Chars")
+L.atkf = workspace:WaitForChild("ActiveTasks")
 
-local fgui = Instance.new("ScreenGui")
-fgui.Name = "fovcircle"
-fgui.IgnoreGuiInset = true
-fgui.DisplayOrder = 999999
-fgui.ResetOnSpawn = false
-fgui.Parent = cg
+L.fgui = Instance.new("ScreenGui")
+L.fgui.Name = "fovcircle"
+L.fgui.IgnoreGuiInset = true
+L.fgui.DisplayOrder = 999999
+L.fgui.ResetOnSpawn = false
+L.fgui.Parent = L.cg
 
-local ffrm = Instance.new("Frame")
-ffrm.AnchorPoint = Vector2.new(0.5, 0.5)
-ffrm.Position = UDim2.new(0.5, 0, 0.5, 0)
-ffrm.Size = UDim2.fromOffset(fovs * 2, fovs * 2)
-ffrm.BackgroundTransparency = 1
-ffrm.BorderSizePixel = 0
-ffrm.Visible = false
-ffrm.Parent = fgui
+L.ffrm = Instance.new("Frame")
+L.ffrm.AnchorPoint = Vector2.new(0.5, 0.5)
+L.ffrm.Position = UDim2.new(0.5, 0, 0.5, 0)
+L.ffrm.Size = UDim2.fromOffset(L.fovs * 2, L.fovs * 2)
+L.ffrm.BackgroundTransparency = 1
+L.ffrm.BorderSizePixel = 0
+L.ffrm.Visible = false
+L.ffrm.Parent = L.fgui
 
-local fcrn = Instance.new("UICorner")
-fcrn.CornerRadius = UDim.new(0.5, 0)
-fcrn.Parent = ffrm
+L.fcrn = Instance.new("UICorner")
+L.fcrn.CornerRadius = UDim.new(0.5, 0)
+L.fcrn.Parent = L.ffrm
 
-local fstk = Instance.new("UIStroke")
-fstk.Color = Color3.fromRGB(255, 255, 255)
-fstk.Thickness = 1
-fstk.Transparency = 0
-fstk.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-fstk.Parent = ffrm
+L.fstk = Instance.new("UIStroke")
+L.fstk.Color = Color3.fromRGB(255, 255, 255)
+L.fstk.Thickness = 1
+L.fstk.Transparency = 0
+L.fstk.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+L.fstk.Parent = L.ffrm
 
-local snap = Drawing.new("Line")
-snap.Visible = false
-snap.Color = Color3.fromRGB(255, 255, 255)
-snap.Thickness = 1.5
-snap.Transparency = 1
-snap.From = Vector2.new(cam0.ViewportSize.X / 2, cam0.ViewportSize.Y / 2)
+L.snap = Drawing.new("Line")
+L.snap.Visible = false
+L.snap.Color = Color3.fromRGB(255, 255, 255)
+L.snap.Thickness = 1.5
+L.snap.Transparency = 1
+L.snap.From = Vector2.new(L.cam0.ViewportSize.X / 2, L.cam0.ViewportSize.Y / 2)
 
-cam0:GetPropertyChangedSignal("ViewportSize"):Connect(function()
-    local center = Vector2.new(cam0.ViewportSize.X / 2, cam0.ViewportSize.Y / 2)
-    snap.From = center
+L.cam0:GetPropertyChangedSignal("ViewportSize"):Connect(function()
+    local center = Vector2.new(L.cam0.ViewportSize.X / 2, L.cam0.ViewportSize.Y / 2)
+    L.snap.From = center
 end)
 
-local safelog = {}
-local function safecall(fn, name)
+L.safelog = {}
+L.safecall = function(fn, name)
     local ok, err = pcall(fn)
-    if not ok and not safelog[name] then
-        safelog[name] = true
+    if not ok and not L.safelog[name] then
+        L.safelog[name] = true
         warn("[停电v1.3] 功能[" .. name .. "]出现一次错误(已自动抑制): " .. tostring(err))
     end
     return ok
 end
 
-local ccfn = (type(checkcaller) == "function") and checkcaller or function()
+L.ccfn = (type(checkcaller) == "function") and checkcaller or function()
     return true
 end
 
-local function valid(object)
+L.valid = function(object)
     if not object or not object:IsA("Model") then
         return false
     end
-    if object == lplr.Character then
+    if object == L.lplr.Character then
         return false
     end
-    if object.Name == lplr.Name then
+    if object.Name == L.lplr.Name then
         return false
     end
     local humanoid = object:FindFirstChildOfClass("Humanoid")
@@ -643,64 +644,64 @@ local function valid(object)
     return true
 end
 
-local function lchar()
-    local ch = lplr.Character
-    if ch and ch.Parent == chrf then
+L.lchar = function()
+    local ch = L.lplr.Character
+    if ch and ch.Parent == L.chrf then
         return ch
     end
-    for _, child in ipairs(chrf:GetChildren()) do
-        if child:IsA("Model") and child.Name == lplr.Name then
+    for _, child in ipairs(L.chrf:GetChildren()) do
+        if child:IsA("Model") and child.Name == L.lplr.Name then
             return child
         end
     end
     return ch
 end
 
-local function scnpc(parent, pool)
+L.scnpc = function(parent, pool)
     if not parent then
         return
     end
     local children = parent:GetChildren()
     for i = 1, #children do
         local obj = children[i]
-        if valid(obj) then
+        if L.valid(obj) then
             table.insert(pool, obj)
         end
         if obj:IsA("Folder") or obj:IsA("Model") or obj:IsA("Configuration") then
-            scnpc(obj, pool)
+            L.scnpc(obj, pool)
         end
     end
 end
 
-local pcache = { players = {}, npcs = {}, all = {}, at = 0 }
+L.pcache = { players = {}, npcs = {}, all = {}, at = 0 }
 
-local function rpool()
+L.rpool = function()
     local players = {}
-    for _, player in ipairs(plrs:GetPlayers()) do
-        if player ~= lplr and player.Character and valid(player.Character) then
+    for _, player in ipairs(L.plrs:GetPlayers()) do
+        if player ~= L.lplr and player.Character and L.valid(player.Character) then
             table.insert(players, player.Character)
         end
     end
     local npcs = {}
-    local custom = npcf:FindFirstChild("Custom")
+    local custom = L.npcf:FindFirstChild("Custom")
     if custom then
         for _, obj in ipairs(custom:GetChildren()) do
-            if valid(obj) then
+            if L.valid(obj) then
                 table.insert(npcs, obj)
             end
         end
     end
-    local hostile = npcf:FindFirstChild("Hostile")
+    local hostile = L.npcf:FindFirstChild("Hostile")
     if hostile then
         for _, obj in ipairs(hostile:GetChildren()) do
-            if valid(obj) then
+            if L.valid(obj) then
                 table.insert(npcs, obj)
             end
         end
     end
-    local location = atkf:FindFirstChild("Location")
+    local location = L.atkf:FindFirstChild("Location")
     if location then
-        scnpc(location, npcs)
+        L.scnpc(location, npcs)
     end
     local all = {}
     for _, v in ipairs(players) do
@@ -709,31 +710,31 @@ local function rpool()
     for _, v in ipairs(npcs) do
         table.insert(all, v)
     end
-    pcache.players = players
-    pcache.npcs = npcs
-    pcache.all = all
+    L.pcache.players = players
+    L.pcache.npcs = npcs
+    L.pcache.all = all
 end
 
-local function gpool(kind)
+L.gpool = function(kind)
     local now = os.clock()
-    if now - pcache.at >= 0.15 then
-        pcache.at = now
-        rpool()
+    if now - L.pcache.at >= 0.15 then
+        L.pcache.at = now
+        L.rpool()
     end
     if kind == "npcs" then
-        return pcache.npcs
+        return L.pcache.npcs
     end
     if kind == "all" then
-        return pcache.all
+        return L.pcache.all
     end
-    return pcache.players
+    return L.pcache.players
 end
 
-local function isvis(startpos, targetpos, targetinst, lch)
+L.isvis = function(startpos, targetpos, targetinst, lch)
     local direction = targetpos - startpos
     local rpms = RaycastParams.new()
     rpms.FilterType = Enum.RaycastFilterType.Exclude
-    rpms.FilterDescendantsInstances = { lch, cg }
+    rpms.FilterDescendantsInstances = { lch, L.cg }
     rpms.IgnoreWater = true
     local result = workspace:Raycast(startpos, direction, rpms)
     if result then
@@ -745,23 +746,23 @@ local function isvis(startpos, targetpos, targetinst, lch)
     return true
 end
 
-local function gtp(character)
+L.gtp = function(character)
     if not character then
         return nil
     end
-    if hpart == "Head" then
+    if L.hpart == "Head" then
         return character:FindFirstChild("Head")
-    elseif hpart == "Torso" then
+    elseif L.hpart == "Torso" then
         return character:FindFirstChild("Torso") or character:FindFirstChild("UpperTorso") or character:FindFirstChild("HumanoidRootPart")
-    elseif hpart == "Left Arm" then
+    elseif L.hpart == "Left Arm" then
         return character:FindFirstChild("Left Arm") or character:FindFirstChild("LeftUpperArm") or character:FindFirstChild("LeftHand")
-    elseif hpart == "Right Arm" then
+    elseif L.hpart == "Right Arm" then
         return character:FindFirstChild("Right Arm") or character:FindFirstChild("RightUpperArm") or character:FindFirstChild("RightHand")
-    elseif hpart == "Left Leg" then
+    elseif L.hpart == "Left Leg" then
         return character:FindFirstChild("Left Leg") or character:FindFirstChild("LeftLowerLeg") or character:FindFirstChild("LeftFoot")
-    elseif hpart == "Right Leg" then
+    elseif L.hpart == "Right Leg" then
         return character:FindFirstChild("Right Leg") or character:FindFirstChild("RightLowerLeg") or character:FindFirstChild("RightFoot")
-    elseif hpart == "Random" then
+    elseif L.hpart == "Random" then
         local parts = {}
         for _, pn in ipairs({ "Head", "Torso", "UpperTorso", "HumanoidRootPart", "Left Arm", "Right Arm" }) do
             local p = character:FindFirstChild(pn)
@@ -776,10 +777,10 @@ local function gtp(character)
     return character:FindFirstChild("HumanoidRootPart")
 end
 
-local function gclose(maxdist, kind)
+L.gclose = function(maxdist, kind)
     local closest = nil
     local sdist = maxdist or math.huge
-    local lch = lchar()
+    local lch = L.lchar()
     if not lch then
         return nil
     end
@@ -787,7 +788,7 @@ local function gclose(maxdist, kind)
     if not lroot then
         return nil
     end
-    local pool = gpool(kind)
+    local pool = L.gpool(kind)
     for _, object in ipairs(pool) do
         local troot = object:FindFirstChild("HumanoidRootPart")
         if troot then
@@ -801,8 +802,8 @@ local function gclose(maxdist, kind)
     return closest
 end
 
-local function gmag()
-    local lch = lchar()
+L.gmag = function()
+    local lch = L.lchar()
     if lch then
         local gunstatus = lch:FindFirstChild("GunStatus", true)
         if gunstatus then
@@ -819,8 +820,8 @@ local function gmag()
     return nil
 end
 
-local function ggst()
-    local ch = lchar()
+L.ggst = function()
+    local ch = L.lchar()
     if not ch then
         return nil
     end
@@ -834,8 +835,8 @@ local function ggst()
     return ch:FindFirstChild("GunStatus", true)
 end
 
-local function gori()
-    local ch = lchar()
+L.gori = function()
+    local ch = L.lchar()
     if not ch then
         return nil
     end
@@ -878,14 +879,14 @@ local function gori()
     return nil
 end
 
-local function phit(pos)
+L.phit = function(pos)
     local part = Instance.new("Part")
     part.Size = Vector3.new(0.1, 0.1, 0.1)
     part.Transparency = 1
     part.CanCollide = false
     part.Anchored = true
     part.Position = pos
-    part.Parent = wsp
+    part.Parent = L.wsp
     local sound = Instance.new("Sound")
     sound.SoundId = "rbxassetid://17148249625"
     sound.Volume = 1
@@ -896,7 +897,7 @@ local function phit(pos)
     end)
 end
 
-local function hbeam(a1, a2, w, cseq, trans, texture, texlen)
+L.hbeam = function(a1, a2, w, cseq, trans, texture, texlen)
     local beam = Instance.new("Beam")
     beam.Attachment0 = a1
     beam.Attachment1 = a2
@@ -912,11 +913,11 @@ local function hbeam(a1, a2, w, cseq, trans, texture, texlen)
     beam.TextureSpeed = 3
     beam.TextureLength = texlen
     beam.Transparency = NumberSequence.new(trans)
-    beam.Parent = wsp.Terrain
+    beam.Parent = L.wsp.Terrain
     return beam
 end
 
-local function mball(pos, size, color, trans)
+L.mball = function(pos, size, color, trans)
     local ball = Instance.new("Part")
     ball.Size = Vector3.new(size, size, size)
     ball.Shape = Enum.PartType.Ball
@@ -928,11 +929,11 @@ local function mball(pos, size, color, trans)
     ball.CanTouch = false
     ball.Transparency = trans
     ball.Position = pos
-    ball.Parent = wsp
+    ball.Parent = L.wsp
     return ball
 end
 
-local function cbeam(startpos, endpos)
+L.cbeam = function(startpos, endpos)
     if not startpos or not endpos then
         return
     end
@@ -961,26 +962,26 @@ local function cbeam(startpos, endpos)
         for i = 0, hsegs do
             local att = Instance.new("Attachment")
             att.WorldPosition = hpt(i / hsegs, phase)
-            att.Parent = wsp.Terrain
+            att.Parent = L.wsp.Terrain
             table.insert(satts[s], att)
         end
-        local col = ColorSequence.new(pcol)
+        local col = ColorSequence.new(L.pcol)
         for i = 1, hsegs do
-            local beam = hbeam(satts[s][i], satts[s][i + 1], 1, col, 0.05, tex, 0.6)
+            local beam = L.hbeam(satts[s][i], satts[s][i + 1], 1, col, 0.05, L.tex, 0.6)
             beam.LightEmission = 0.9
             table.insert(sbeams[s], beam)
         end
     end
-    local impact = mball(endpos, 0.35, dblue, 0)
+    local impact = L.mball(endpos, 0.35, L.dblue, 0)
     local arb = math.abs(dirunit.X) < 0.9 and Vector3.new(1, 0, 0) or Vector3.new(0, 1, 0)
     local t1 = dirunit:Cross(arb).Unit
     local t2 = dirunit:Cross(t1).Unit
     for k = 0, 5 do
         local a = k * math.pi / 3
         local sparkdir = t1 * math.cos(a) + t2 * math.sin(a)
-        local spark = mball(endpos, 0.12, acct, 0.2)
+        local spark = L.mball(endpos, 0.12, L.acct, 0.2)
         local sparkend = endpos + sparkdir * 1.6 + dirunit * 0.4
-        tws:Create(spark, TweenInfo.new(0.28, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Position = sparkend, Transparency = 1 }):Play()
+        L.tws:Create(spark, TweenInfo.new(0.28, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Position = sparkend, Transparency = 1 }):Play()
         task.delay(0.3, function()
             pcall(function()
                 spark:Destroy()
@@ -1054,54 +1055,54 @@ local function cbeam(startpos, endpos)
     return dhx
 end
 
-local fseq = 0
-local function nseqid()
-    fseq = fseq + 1
-    if fseq > 9998 then
-        fseq = 1000
+L.fseq = 0
+L.nseqid = function()
+    L.fseq = L.fseq + 1
+    if L.fseq > 9998 then
+        L.fseq = 1000
     end
-    return fseq
+    return L.fseq
 end
 
-local function fguna(part)
+L.fguna = function(part)
     if not part or not part.Parent then
         return
     end
-    local origin = gori()
+    local origin = L.gori()
     if not origin then
         return
     end
-    local gunstatus = ggst()
+    local gunstatus = L.ggst()
     if not gunstatus then
         return
     end
     local mode = gunstatus:GetAttribute("Mode") or 1
     local atype = gunstatus:GetAttribute("AmmoType") or 1
     local aim = CFrame.lookAt(origin, part.Position)
-    local sid = nseqid()
-    local bid = nseqid()
-    gshot:FireServer(origin, aim, mode, atype, sid, bid)
-    ghit:FireServer(part, bid)
+    local sid = L.nseqid()
+    local bid = L.nseqid()
+    L.gshot:FireServer(origin, aim, mode, atype, sid, bid)
+    L.ghit:FireServer(part, bid)
     local now = os.clock()
-    if beon and now - lbat >= 0.2 then
-        lbat = now
-        local bstart = lstart(nil)
+    if L.beon and now - L.lbat >= 0.2 then
+        L.lbat = now
+        local bstart = L.lstart(nil)
         if typeof(bstart) ~= "Vector3" then
             bstart = origin
         end
-        cbeam(bstart, part.Position)
+        L.cbeam(bstart, part.Position)
     end
-    if hson and now - lhat >= 0.08 then
-        lhat = now
-        phit(part.Position)
+    if L.hson and now - L.lhat >= 0.08 then
+        L.lhat = now
+        L.phit(part.Position)
     end
 end
 
-local cfgt = {}
-local cfgat = 0
+L.cfgt = {}
+L.cfgat = 0
 
-local function rcfg()
-    cfgt = {}
+L.rcfg = function()
+    L.cfgt = {}
     local count = 0
     local gcok, gcres = pcall(getgc, true)
     for _, v in ipairs((gcok and type(gcres) == "table") and gcres or {}) do
@@ -1112,25 +1113,25 @@ local function rcfg()
             local firing = rawget(v, "Firing")
             if type(firing) == "table" and rawget(firing, "Recoil") ~= nil then
                 count = count + 1
-                table.insert(cfgt, v)
+                table.insert(L.cfgt, v)
             end
         end
     end
-    cfgat = os.clock()
+    L.cfgat = os.clock()
 end
 
-local nrspr = {}
-local spl = require(rps:WaitForChild("Mods"):WaitForChild("Spring"))
-local sorig = spl.Impulse
-spl.Impulse = function(self, impulse)
-    if nrcon and nrspr[self] then
+L.nrspr = {}
+L.spl = require(L.rps:WaitForChild("Mods"):WaitForChild("Spring"))
+L.sorig = L.spl.Impulse
+L.spl.Impulse = function(self, impulse)
+    if L.nrcon and L.nrspr[self] then
         return
     end
-    return sorig(self, impulse)
+    return L.sorig(self, impulse)
 end
 
-local function cspr()
-    local state = gmst()
+L.cspr = function()
+    local state = L.gmst()
     if not state then
         return
     end
@@ -1141,25 +1142,25 @@ local function cspr()
     for _, key in ipairs({ "Recoil", "WeaponRecoil", "WeaponKick", "Shake" }) do
         local spring = rawget(springs, key)
         if type(spring) == "table" then
-            nrspr[spring] = true
+            L.nrspr[spring] = true
         end
     end
 end
 
-local function acfg()
-    if not (nrcon or rpmon) then
+L.acfg = function()
+    if not (L.nrcon or L.rpmon) then
         return
     end
-    if #cfgt == 0 then
-        if os.clock() - cfgat < 1 then
+    if #L.cfgt == 0 then
+        if os.clock() - L.cfgat < 1 then
             return
         end
-        rcfg()
+        L.rcfg()
     end
-    for _, v in ipairs(cfgt) do
+    for _, v in ipairs(L.cfgt) do
         local firing = rawget(v, "Firing")
         if type(firing) == "table" then
-            if nrcon then
+            if L.nrcon then
                 local recoil = rawget(firing, "Recoil")
                 if typeof(recoil) == "NumberRange" and (recoil.Min ~= 0 or recoil.Max ~= 0) then
                     firing.Recoil = NumberRange.new(0, 0)
@@ -1174,7 +1175,7 @@ local function acfg()
                     firing.AimedKickback = 0
                 end
             end
-            if rpmon then
+            if L.rpmon then
                 if rawget(v, "Automatic") ~= true then
                     v.Automatic = true
                 end
@@ -1186,24 +1187,24 @@ local function acfg()
     end
 end
 
-local fcm = nil
-local fcok, fcmods = pcall(getloadedmodules)
-for _, mod in ipairs((fcok and type(fcmods) == "table") and fcmods or {}) do
+L.fcm = nil
+L.fcok, L.fcmods = pcall(getloadedmodules)
+for _, mod in ipairs((L.fcok and type(L.fcmods) == "table") and L.fcmods or {}) do
     if mod:IsA("ModuleScript") and mod.Name == "FastCast" then
         local ok, res = pcall(require, mod)
         if ok and type(res) == "table" and type(rawget(res, "Fire")) == "function" then
-            fcm = res
+            L.fcm = res
             break
         end
     end
 end
 
-if fcm then
-    local ofc = fcm.Fire
-    fcm.Fire = function(self, origin, direction, velocity, behavior, ...)
-        if saon and not ccfn() and ctgt and valid(ctgt) then
-            if math.random(1, 100) <= hchc then
-                local tpart = gtp(ctgt)
+if L.fcm then
+    local ofc = L.fcm.Fire
+    L.fcm.Fire = function(self, origin, direction, velocity, behavior, ...)
+        if L.saon and not L.ccfn() and L.ctgt and L.valid(L.ctgt) then
+            if math.random(1, 100) <= L.hchc then
+                local tpart = L.gtp(L.ctgt)
                 if tpart and typeof(origin) == "Vector3" and typeof(direction) == "Vector3" then
                     local aimpos = tpart.Position
                     local spd = 0
@@ -1218,7 +1219,7 @@ if fcm then
                             grav = behavior.Gravity
                         end
                         local tv = Vector3.new()
-                        local hrp = ctgt:FindFirstChild("HumanoidRootPart")
+                        local hrp = L.ctgt:FindFirstChild("HumanoidRootPart")
                         if hrp and hrp:IsA("BasePart") and typeof(hrp.AssemblyLinearVelocity) == "Vector3" then
                             tv = hrp.AssemblyLinearVelocity
                         end
@@ -1243,55 +1244,55 @@ if fcm then
     end
 end
 
-local onm
+L.onm = nil
 pcall(function()
-onm = hookmetamethod(game, "__namecall", function(self, ...)
+L.onm = hookmetamethod(game, "__namecall", function(self, ...)
     local method = getnamecallmethod()
-    if ccfn() then
-        return onm(self, ...)
+    if L.ccfn() then
+        return L.onm(self, ...)
     end
     if method ~= "FireServer" and method ~= "InvokeServer" then
-        if method == "GetAttribute" and infsta then
+        if method == "GetAttribute" and L.infsta then
             local name = ...
             if name == "Stamina" then
                 return 100
             end
         end
-        return onm(self, ...)
+        return L.onm(self, ...)
     end
-    if self == dmev then
-        if nofd then
+    if self == L.dmev then
+        if L.nofd then
             return nil
         end
-    elseif self == rgev then
-        if norg then
+    elseif self == L.rgev then
+        if L.norg then
             return nil
         end
-    elseif self == stev then
-        if infsta then
+    elseif self == L.stev then
+        if L.infsta then
             return nil
         end
     end
-    return onm(self, ...)
+    return L.onm(self, ...)
 end)
 end)
 
-local ltupd = 0
+L.ltupd = 0
 
-local function utgt()
+L.utgt = function()
     local now = os.clock()
-    if now - ltupd < 0.2 then
+    if now - L.ltupd < 0.2 then
         return
     end
-    ltupd = now
-    local cam = wsp.CurrentCamera
+    L.ltupd = now
+    local cam = L.wsp.CurrentCamera
     if not cam then
         return
     end
     local closest, dist = nil, math.huge
     local cpos = cam.CFrame.Position
     local ctr = Vector2.new(cam.ViewportSize.X / 2, cam.ViewportSize.Y / 2)
-    local pool = gpool(stgt)
+    local pool = L.gpool(L.stgt)
     for _, c in ipairs(pool) do
         local head = c:FindFirstChild("Head")
         local hum = c:FindFirstChildOfClass("Humanoid")
@@ -1299,10 +1300,10 @@ local function utgt()
             local spos, onscr = cam:WorldToViewportPoint(head.Position)
             if onscr then
                 local fdist = (Vector2.new(spos.X, spos.Y) - ctr).Magnitude
-                if fdist <= fovs then
-                    if wchk then
-                        local lch = lchar()
-                        if not isvis(cpos, head.Position, c, lch) then
+                if fdist <= L.fovs then
+                    if L.wchk then
+                        local lch = L.lchar()
+                        if not L.isvis(cpos, head.Position, c, lch) then
                             continue
                         end
                     end
@@ -1314,32 +1315,32 @@ local function utgt()
             end
         end
     end
-    ctgt = closest
+    L.ctgt = closest
 end
 
-local avis = {}
-local lmel = 0
-local vacc = 0
+L.avis = {}
+L.lmel = 0
+L.vacc = 0
 
-local function usta()
-    local ch = lchar()
+L.usta = function()
+    local ch = L.lchar()
     if ch and ch:GetAttribute("Stamina") ~= 100 then
         ch:SetAttribute("Stamina", 100)
     end
 end
 
-local function umel()
+L.umel = function()
     local now = os.clock()
-    if now - lmel < 0.02 then
+    if now - L.lmel < 0.02 then
         return
     end
-    lmel = now
-    local lch = lchar()
+    L.lmel = now
+    local lch = L.lchar()
     local lroot = lch and lch:FindFirstChild("HumanoidRootPart")
     if not lroot then
         return
     end
-    local pool = gpool(rtgt)
+    local pool = L.gpool(L.rtgt)
     for _, object in ipairs(pool) do
         local head = object:FindFirstChild("Head")
         local troot = object:FindFirstChild("HumanoidRootPart")
@@ -1348,8 +1349,8 @@ local function umel()
             if (lroot.Position - pos).Magnitude <= 22 then
                 task.spawn(function()
                     pcall(function()
-                        mswg:InvokeServer()
-                        mhit:FireServer(head, vector.create(pos.X, pos.Y, pos.Z))
+                        L.mswg:InvokeServer()
+                        L.mhit:FireServer(head, vector.create(pos.X, pos.Y, pos.Z))
                     end)
                 end)
             end
@@ -1357,13 +1358,13 @@ local function umel()
     end
 end
 
-local function uvis()
+L.uvis = function()
     local aats = {}
-    local lch = lchar()
+    local lch = L.lchar()
     local lroot = lch and lch:FindFirstChild("HumanoidRootPart")
-    if vizon and lroot then
-        if meon then
-            local pool = gpool(rtgt)
+    if L.vizon and lroot then
+        if L.meon then
+            local pool = L.gpool(L.rtgt)
             for _, object in ipairs(pool) do
                 local troot = object:FindFirstChild("HumanoidRootPart")
                 local hum = object:FindFirstChildOfClass("Humanoid")
@@ -1374,35 +1375,35 @@ local function uvis()
                 end
             end
         end
-        if gunon and not meon then
-            local target = gclose(nil, rtgt)
-            if target and valid(target) then
+        if L.gunon and not L.meon then
+            local target = L.gclose(nil, L.rtgt)
+            if target and L.valid(target) then
                 local hum = target:FindFirstChildOfClass("Humanoid")
                 local root = target:FindFirstChild("HumanoidRootPart")
-                if hum and root and isvis(lroot.Position, root.Position, target, lch) then
+                if hum and root and L.isvis(lroot.Position, root.Position, target, lch) then
                     aats[target] = hum
                 end
             end
         end
     end
-    for ch, _ in pairs(avis) do
+    for ch, _ in pairs(L.avis) do
         if not aats[ch] then
-            if avis[ch].highlight then
+            if L.avis[ch].highlight then
                 pcall(function()
-                    avis[ch].highlight:Destroy()
+                    L.avis[ch].highlight:Destroy()
                 end)
             end
-            if avis[ch].billboard then
+            if L.avis[ch].billboard then
                 pcall(function()
-                    avis[ch].billboard:Destroy()
+                    L.avis[ch].billboard:Destroy()
                 end)
             end
-            avis[ch] = nil
+            L.avis[ch] = nil
         end
     end
     for ch, hum in pairs(aats) do
-        local hl = avis[ch] and avis[ch].highlight
-        if not hl or hl.Parent ~= cg or not hl:IsDescendantOf(cg) then
+        local hl = L.avis[ch] and L.avis[ch].highlight
+        if not hl or hl.Parent ~= L.cg or not hl:IsDescendantOf(L.cg) then
             if hl then
                 pcall(function()
                     hl:Destroy()
@@ -1413,17 +1414,17 @@ local function uvis()
             hl.OutlineTransparency = 0
             hl.OutlineColor = Color3.fromRGB(255, 0, 0)
             hl.Adornee = ch
-            hl.Parent = cg
-            if not avis[ch] then
-                avis[ch] = {}
+            hl.Parent = L.cg
+            if not L.avis[ch] then
+                L.avis[ch] = {}
             end
-            avis[ch].highlight = hl
+            L.avis[ch].highlight = hl
         end
         hl.Adornee = ch
-        local bb = avis[ch] and avis[ch].billboard
+        local bb = L.avis[ch] and L.avis[ch].billboard
         local head = ch:FindFirstChild("Head")
         if head then
-            if not bb or bb.Parent ~= cg or not bb:IsDescendantOf(cg) then
+            if not bb or bb.Parent ~= L.cg or not bb:IsDescendantOf(L.cg) then
                 if bb then
                     pcall(function()
                         bb:Destroy()
@@ -1441,11 +1442,11 @@ local function uvis()
                 tl.TextSize = 14
                 tl.Font = Enum.Font.SourceSansBold
                 tl.Parent = bb
-                bb.Parent = cg
-                if not avis[ch] then
-                    avis[ch] = {}
+                bb.Parent = L.cg
+                if not L.avis[ch] then
+                    L.avis[ch] = {}
                 end
-                avis[ch].billboard = bb
+                L.avis[ch].billboard = bb
             end
             bb.Adornee = head
             bb.TextLabel.Text = math.floor(hum.Health) .. " / " .. math.floor(hum.MaxHealth)
@@ -1453,58 +1454,58 @@ local function uvis()
     end
 end
 
-local function usnap()
-    local cam = wsp.CurrentCamera
-    if saon and saviz and ctgt and valid(ctgt) and cam then
-        local tpart = gtp(ctgt)
+L.usnap = function()
+    local cam = L.wsp.CurrentCamera
+    if L.saon and L.saviz and L.ctgt and L.valid(L.ctgt) and cam then
+        local tpart = L.gtp(L.ctgt)
         if tpart then
             local vec, onscr = cam:WorldToViewportPoint(tpart.Position)
             if onscr then
                 local ctr = Vector2.new(cam.ViewportSize.X / 2, cam.ViewportSize.Y / 2)
-                if (Vector2.new(vec.X, vec.Y) - ctr).Magnitude <= fovs then
-                    snap.To = Vector2.new(vec.X, vec.Y)
-                    snap.Visible = true
+                if (Vector2.new(vec.X, vec.Y) - ctr).Magnitude <= L.fovs then
+                    L.snap.To = Vector2.new(vec.X, vec.Y)
+                    L.snap.Visible = true
                     return
                 end
             end
         end
     end
-    snap.Visible = false
+    L.snap.Visible = false
 end
 
-rsv.Heartbeat:Connect(function(dt)
-    if infsta then
-        safecall(usta, "无限体力")
+L.rsv.Heartbeat:Connect(function(dt)
+    if L.infsta then
+        L.safecall(L.usta, "无限体力")
     end
-    if saon then
-        safecall(utgt, "自动索敌")
+    if L.saon then
+        L.safecall(L.utgt, "自动索敌")
     end
-    if meon then
-        safecall(umel, "近战范围")
+    if L.meon then
+        L.safecall(L.umel, "近战范围")
     end
-    safecall(usnap, "瞄准指示")
-    vacc = vacc + dt
-    if vacc >= 0.1 then
-        vacc = 0
-        safecall(uvis, "敌人可视化")
+    L.safecall(L.usnap, "瞄准指示")
+    L.vacc = L.vacc + dt
+    if L.vacc >= 0.1 then
+        L.vacc = 0
+        L.safecall(L.uvis, "敌人可视化")
     end
 end)
 
 task.spawn(function()
     while true do
-        task.wait(rfd)
+        task.wait(L.rfd)
         pcall(function()
-            if gunon and not rld then
-                local ammo = gmag()
+            if L.gunon and not L.rld then
+                local ammo = L.gmag()
                 if ammo == nil or ammo > 0 then
-                    local lch = lchar()
+                    local lch = L.lchar()
                     local lroot = lch and lch:FindFirstChild("HumanoidRootPart")
                     if lroot then
-                        local target = gclose(nil, rtgt)
-                        if target and valid(target) then
-                            local part = gtp(target)
-                            if part and isvis(lroot.Position, part.Position, target, lch) then
-                                pcall(fguna, part)
+                        local target = L.gclose(nil, L.rtgt)
+                        if target and L.valid(target) then
+                            local part = L.gtp(target)
+                            if part and L.isvis(lroot.Position, part.Position, target, lch) then
+                                pcall(L.fguna, part)
                             end
                         end
                     end
@@ -1514,37 +1515,37 @@ task.spawn(function()
     end
 end)
 
-local rldt = 0
+L.rldt = 0
 task.spawn(function()
     while true do
         task.wait(0.1)
         pcall(function()
-            if gunon then
-                local ammo = gmag()
+            if L.gunon then
+                local ammo = L.gmag()
                 if ammo ~= nil then
                     if ammo <= 0 then
-                        if not rld then
-                            rld = true
-                            rldt = os.clock()
+                        if not L.rld then
+                            L.rld = true
+                            L.rldt = os.clock()
                             task.spawn(function()
                                 pcall(function()
-                                    rlev:InvokeServer()
+                                    L.rlev:InvokeServer()
                                 end)
                             end)
-                        elseif os.clock() - rldt > 6 then
-                            rldt = os.clock()
+                        elseif os.clock() - L.rldt > 6 then
+                            L.rldt = os.clock()
                             task.spawn(function()
                                 pcall(function()
-                                    rlev:InvokeServer()
+                                    L.rlev:InvokeServer()
                                 end)
                             end)
                         end
                     else
-                        rld = false
+                        L.rld = false
                     end
                 end
             else
-                rld = false
+                L.rld = false
             end
         end)
     end
@@ -1554,35 +1555,35 @@ task.spawn(function()
     while true do
         task.wait(0.2)
         pcall(function()
-            local state = gmst()
+            local state = L.gmst()
             local eid = state and rawget(state, "EquipID")
-            if eid ~= leid then
-                leid = eid
-                cfgt = {}
-                if nrcon then
-                    cspr()
+            if eid ~= L.leid then
+                L.leid = eid
+                L.cfgt = {}
+                if L.nrcon then
+                    L.cspr()
                 end
             end
-            if rpmon or nrcon then
-                acfg()
+            if L.rpmon or L.nrcon then
+                L.acfg()
             end
         end)
     end
 end)
 
-local rotf = false
-local rotc
+L.rotf = false
+L.rotc = nil
 
-local tpw = false
-local tpws = 30
+L.tpw = false
+L.tpws = 30
 
-local pesp = false
-local shn = false
-local shd = false
-local pgs = {}
+L.pesp = false
+L.shn = false
+L.shd = false
+L.pgs = {}
 
-local function cpgui(plr)
-    if plr == lplr then
+L.cpgui = function(plr)
+    if plr == L.lplr then
         return
     end
     local ch = plr.Character
@@ -1631,19 +1632,19 @@ local function cpgui(plr)
     dlbl.Text = ""
     dlbl.TextXAlignment = Enum.TextXAlignment.Left
     dlbl.Parent = bbg
-    nlbl.Visible = shn
-    dlbl.Visible = shd
-    bbg.Enabled = shn or shd
+    nlbl.Visible = L.shn
+    dlbl.Visible = L.shd
+    bbg.Enabled = L.shn or L.shd
     bbg.Parent = head
-    pgs[plr] = {
+    L.pgs[plr] = {
         billboard = bbg,
         nlbl = nlbl,
         dlbl = dlbl
     }
 end
 
-local function udist()
-    local mch = lplr.Character
+L.udist = function()
+    local mch = L.lplr.Character
     if not mch then
         return
     end
@@ -1651,7 +1652,7 @@ local function udist()
     if not mroot then
         return
     end
-    for plr, data in pairs(pgs) do
+    for plr, data in pairs(L.pgs) do
         local ch = plr.Character
         if ch then
             local troot = ch:FindFirstChild("HumanoidRootPart") or ch.PrimaryPart
@@ -1663,44 +1664,44 @@ local function udist()
     end
 end
 
-local function opadd(plr)
-    if plr == lplr then
+L.opadd = function(plr)
+    if plr == L.lplr then
         return
     end
     plr.CharacterAdded:Connect(function(ch)
         ch:WaitForChild("Head")
         task.wait(0.1)
-        cpgui(plr)
+        L.cpgui(plr)
     end)
     if plr.Character then
-        cpgui(plr)
+        L.cpgui(plr)
     end
 end
 
-local function oprem(plr)
-    local data = pgs[plr]
+L.oprem = function(plr)
+    local data = L.pgs[plr]
     if data then
         data.billboard:Destroy()
-        pgs[plr] = nil
+        L.pgs[plr] = nil
     end
 end
 
-for _, plr in ipairs(plrs:GetPlayers()) do
-    opadd(plr)
+for _, plr in ipairs(L.plrs:GetPlayers()) do
+    L.opadd(plr)
 end
-plrs.PlayerAdded:Connect(opadd)
-plrs.PlayerRemoving:Connect(oprem)
+L.plrs.PlayerAdded:Connect(L.opadd)
+L.plrs.PlayerRemoving:Connect(L.oprem)
 
-rsv.Heartbeat:Connect(function()
-    if shd then
-        safecall(udist, "玩家信息")
+L.rsv.Heartbeat:Connect(function()
+    if L.shd then
+        L.safecall(L.udist, "玩家信息")
     end
 end)
 
-local nclp = false
-local nclc
+L.nclp = false
+L.nclc = nil
 
-local function sccol(character, state)
+L.sccol = function(character, state)
     for _, v in ipairs(character:GetDescendants()) do
         if v:IsA("BasePart") then
             v.CanCollide = state
@@ -1708,20 +1709,20 @@ local function sccol(character, state)
     end
 end
 
-local function encl()
-    local character = lplr.Character
+L.encl = function()
+    local character = L.lplr.Character
     if not character then
         return
     end
-    sccol(character, false)
-    if nclc then
-        nclc:Disconnect()
+    L.sccol(character, false)
+    if L.nclc then
+        L.nclc:Disconnect()
     end
-    nclc = rsv.Stepped:Connect(function()
-        if not nclp then
+    L.nclc = L.rsv.Stepped:Connect(function()
+        if not L.nclp then
             return
         end
-        local ch = lplr.Character
+        local ch = L.lplr.Character
         if ch then
             for _, v in ipairs(ch:GetDescendants()) do
                 if v:IsA("BasePart") then
@@ -1732,29 +1733,29 @@ local function encl()
     end)
 end
 
-local function dscl()
-    if nclc then
-        nclc:Disconnect()
-        nclc = nil
+L.dscl = function()
+    if L.nclc then
+        L.nclc:Disconnect()
+        L.nclc = nil
     end
-    local character = lplr.Character
+    local character = L.lplr.Character
     if character then
-        sccol(character, true)
+        L.sccol(character, true)
     end
 end
 
-lplr.CharacterAdded:Connect(function()
-    if nclp then
+L.lplr.CharacterAdded:Connect(function()
+    if L.nclp then
         task.wait(0.2)
-        encl()
+        L.encl()
     end
 end)
 
-local oht = {}
-local prc
-local hbc
+L.oht = {}
+L.prc = nil
+L.hbc = nil
 
-local function mtgt(option)
+L.mtgt = function(option)
     local choice = type(option) == "table" and option[1] or option
     if choice == "npc" or choice == "NPC" or choice == "NPCs" then
         return "npcs"
@@ -1765,43 +1766,25 @@ local function mtgt(option)
     return "players"
 end
 
-lgrp:Input({
-    Name = "自定义ui开关键/custom ui switch",
-    Desc = "回车或失焦后生效",
-    Default = "RightControl",
-    Placeholder = "输入开关键",
-    Icon = "keyboard",
-    ClearTextOnFocus = false,
-    Flag = "UiToggleKey",
-    Callback = function(value)
-        local key = string.upper(tostring(value))
-        if Enum.KeyCode[key] then
-            pcall(function()
-                win:SetKeybind(key)
-            end)
-        end
-    end
-})
-
-lgrp:CreateButton({
+L.lgrp:CreateButton({
     Name = "汉化飞行",
     Callback = function()
         loadstring("\108\111\97\100\115\116\114\105\110\103\40\103\97\109\101\58\72\116\116\112\71\101\116\34\104\116\116\112\115\58\47\47\112\97\115\116\101\98\105\110\46\99\111\109\47\114\97\119\47\83\76\120\100\97\75\112\119\34\41\40\41\10")()
     end
 })
 
-lgrp:CreateToggle({
+L.lgrp:CreateToggle({
     Name = "旋转",
     CurrentValue = false,
     Flag = "RotateFast",
     Callback = function(state)
-        rotf = state
-        if rotc then
-            rotc:Disconnect()
+        L.rotf = state
+        if L.rotc then
+            L.rotc:Disconnect()
         end
-        if rotf then
-            rotc = rsv.RenderStepped:Connect(function()
-                local character = lplr.Character
+        if L.rotf then
+            L.rotc = L.rsv.RenderStepped:Connect(function()
+                local character = L.lplr.Character
                 if character and character:FindFirstChild("HumanoidRootPart") then
                     character.HumanoidRootPart.CFrame = character.HumanoidRootPart.CFrame * CFrame.Angles(0, math.rad(90), 0)
                 end
@@ -1810,21 +1793,21 @@ lgrp:CreateToggle({
     end
 })
 
-lgrp:CreateToggle({
+L.lgrp:CreateToggle({
     Name = "速度",
     CurrentValue = false,
     Flag = "TpWalk",
     Callback = function(state)
-        tpw = state
+        L.tpw = state
         if state then
             spawn(function()
-                while tpw do
-                    local chr = lplr.Character or lplr.CharacterAdded:Wait()
+                while L.tpw do
+                    local chr = L.lplr.Character or L.lplr.CharacterAdded:Wait()
                     local hrp = chr:FindFirstChild("HumanoidRootPart")
                     local hum = chr:FindFirstChildWhichIsA("Humanoid")
-                    local delta = rsv.Heartbeat:Wait()
+                    local delta = L.rsv.Heartbeat:Wait()
                     if hrp and hum and hum.MoveDirection.Magnitude > 0 then
-                        hrp.CFrame = hrp.CFrame + (hum.MoveDirection * tpws * delta)
+                        hrp.CFrame = hrp.CFrame + (hum.MoveDirection * L.tpws * delta)
                     end
                 end
             end)
@@ -1832,24 +1815,24 @@ lgrp:CreateToggle({
     end
 })
 
-lgrp:CreateSlider({
+L.lgrp:CreateSlider({
     Name = "速度调节",
     Range = { 0, 100 },
     Increment = 1,
-    CurrentValue = tpws,
+    CurrentValue = L.tpws,
     Flag = "TpWalkSpeed",
     Callback = function(value)
-        tpws = value
+        L.tpws = value
     end
 })
 
-lgrp:CreateToggle({
+L.lgrp:CreateToggle({
     Name = "玩家透视",
     CurrentValue = false,
     Flag = "PlayerEsp",
     Callback = function(state)
-        pesp = state
-        if pesp then
+        L.pesp = state
+        if L.pesp then
             local function aphl(parent, ocol)
                 if parent:FindFirstChild("_KanlHL") then
                     return
@@ -1864,11 +1847,11 @@ lgrp:CreateToggle({
                 hl.Parent = parent
             end
             local function apesp(plr)
-                if plr == lplr then
+                if plr == L.lplr then
                     return
                 end
                 local function onchr(ch)
-                    if pesp then
+                    if L.pesp then
                         aphl(ch, Color3.fromRGB(0, 255, 0))
                     end
                 end
@@ -1877,17 +1860,17 @@ lgrp:CreateToggle({
                 end
                 plr.CharacterAdded:Connect(onchr)
             end
-            for _, plr in ipairs(plrs:GetPlayers()) do
+            for _, plr in ipairs(L.plrs:GetPlayers()) do
                 apesp(plr)
             end
-            plrs.PlayerAdded:Connect(function(plr)
-                if pesp then
+            L.plrs.PlayerAdded:Connect(function(plr)
+                if L.pesp then
                     apesp(plr)
                 end
             end)
         else
-            for _, plr in ipairs(plrs:GetPlayers()) do
-                if plr ~= lplr and plr.Character then
+            for _, plr in ipairs(L.plrs:GetPlayers()) do
+                if plr ~= L.lplr and plr.Character then
                     local hl = plr.Character:FindFirstChild("_KanlHL")
                     if hl then
                         hl:Destroy()
@@ -1898,63 +1881,63 @@ lgrp:CreateToggle({
     end
 })
 
-lgrp:CreateToggle({
+L.lgrp:CreateToggle({
     Name = "显示玩家名字",
     CurrentValue = false,
     Flag = "ShowName",
     Callback = function(state)
-        shn = state
-        for _, data in pairs(pgs) do
+        L.shn = state
+        for _, data in pairs(L.pgs) do
             data.nlbl.Visible = state
-            data.billboard.Enabled = state or shd
+            data.billboard.Enabled = state or L.shd
         end
     end
 })
 
-lgrp:CreateToggle({
+L.lgrp:CreateToggle({
     Name = "显示距离",
     CurrentValue = false,
     Flag = "ShowDistance",
     Callback = function(state)
-        shd = state
-        for _, data in pairs(pgs) do
+        L.shd = state
+        for _, data in pairs(L.pgs) do
             data.dlbl.Visible = state
-            data.billboard.Enabled = shn or state
+            data.billboard.Enabled = L.shn or state
         end
         if state then
-            udist()
+            L.udist()
         end
     end
 })
-local mods = rps:WaitForChild("Mods", 30)
-local idb = require(mods:WaitForChild("ItemDatabase", 30))
-local tdb = require(mods:WaitForChild("TypeDatabase", 30))
+L.mods = L.rps:WaitForChild("Mods", 30)
+L.idb = require(L.mods:WaitForChild("ItemDatabase", 30))
+L.tdb = require(L.mods:WaitForChild("TypeDatabase", 30))
 
-local lson = false
-local lsdst = 1000
-local lstyp = nil
-local lsroot = (typeof(gethui) == "function" and gethui()) or cg
-local lsfs = 12
-local lswd = 150
-local lsint = 0.2
-local lshit = true
+L.lson = false
+L.lsdst = 1000
+L.lstyp = nil
+L.lsroot = (typeof(gethui) == "function" and gethui()) or L.cg
+L.lsfs = 12
+L.lswd = 150
+L.lsint = 0.2
+L.lshit = true
 
-local lsdef = (tdb.Default and tdb.Default.Color) or ice
-local lstier = {
+L.lsdef = (L.tdb.Default and L.tdb.Default.Color) or L.ice
+L.lstier = {
     Tier1 = Color3.fromRGB(215, 215, 215),
     Tier2 = Color3.fromRGB(110, 190, 255),
     Tier3 = Color3.fromRGB(190, 120, 255),
     ["Underground Crate"] = Color3.fromRGB(255, 190, 60),
     FirstAidBox = Color3.fromRGB(255, 120, 140),
 }
-local lsname = {
+L.lsname = {
     ["Safe"] = "保险箱",
     ["Duffel Bag"] = "行李袋",
     ["Military Crate"] = "军用箱",
     ["Case"] = "手提箱",
     ["First Aid Box"] = "急救箱",
 }
-local lstn = {
+L.lstn = {
     Gun = "枪械",
     Melee = "近战武器",
     Gear = "装备",
@@ -1978,14 +1961,14 @@ local lstn = {
     Dark = "黑色",
 }
 
-local function lsHex(col)
+L.lsHex = function(col)
     local r = math.floor(math.clamp(col.R, 0, 1) * 255 + 0.5)
     local g = math.floor(math.clamp(col.G, 0, 1) * 255 + 0.5)
     local b = math.floor(math.clamp(col.B, 0, 1) * 255 + 0.5)
     return string.format("%02X%02X%02X", r, g, b)
 end
 
-local function lsEsc(txt)
+L.lsEsc = function(txt)
     txt = tostring(txt)
     txt = txt:gsub("&", "&amp;")
     txt = txt:gsub("<", "&lt;")
@@ -1993,68 +1976,68 @@ local function lsEsc(txt)
     return txt
 end
 
-local function lsNum(num)
+L.lsNum = function(num)
     local s = tostring(math.floor(num + 0.5))
     local rv = s:reverse():gsub("(%d%d%d)", "%1,"):reverse()
     return (rv:gsub("^,", ""))
 end
 
-local function lsItem(nm)
-    local inf = idb[nm]
+L.lsItem = function(nm)
+    local inf = L.idb[nm]
     local typ = inf and inf.Type
     if typ then
-        local ent = tdb[typ]
+        local ent = L.tdb[typ]
         if ent and ent.Color then
             return typ, ent.Color
         end
     end
-    return nil, lsdef
+    return nil, L.lsdef
 end
 
-local lslist = {}
-local lsmap = {}
-local lsseen = {}
-for _, inf in pairs(idb) do
+L.lslist = {}
+L.lsmap = {}
+L.lsseen = {}
+for _, inf in pairs(L.idb) do
     local typ = inf.Type
-    if typ and not lsseen[typ] then
-        local ent = tdb[typ]
+    if typ and not L.lsseen[typ] then
+        local ent = L.tdb[typ]
         if ent and ent.Color then
-            lsseen[typ] = true
-            table.insert(lslist, typ)
+            L.lsseen[typ] = true
+            table.insert(L.lslist, typ)
         end
     end
 end
-table.sort(lslist, function(a, b)
-    local oa = (tdb[a] and tdb[a].Order) or 99
-    local ob = (tdb[b] and tdb[b].Order) or 99
+table.sort(L.lslist, function(a, b)
+    local oa = (L.tdb[a] and L.tdb[a].Order) or 99
+    local ob = (L.tdb[b] and L.tdb[b].Order) or 99
     if oa == ob then
         return a < b
     end
     return oa < ob
 end)
 
-local lsopts = {}
-for _, typ in ipairs(lslist) do
-    local lbl = lstn[typ] or typ
-    if not lsmap[lbl] then
-        lsmap[lbl] = typ
-        table.insert(lsopts, lbl)
+L.lsopts = {}
+for _, typ in ipairs(L.lslist) do
+    local lbl = L.lstn[typ] or typ
+    if not L.lsmap[lbl] then
+        L.lsmap[lbl] = typ
+        table.insert(L.lsopts, lbl)
     end
 end
-if #lsopts == 0 then
-    table.insert(lsopts, "全部")
+if #L.lsopts == 0 then
+    table.insert(L.lsopts, "全部")
 end
 
-lgrp:CreateToggle({
+L.lgrp:CreateToggle({
     Name = "透视物资",
     CurrentValue = false,
     Flag = "LootSenseEnabled",
     Callback = function(value)
-        lson = value and true or false
+        L.lson = value and true or false
     end,
 })
 
-lgrp:CreateSlider({
+L.lgrp:CreateSlider({
     Name = "物资透视距离",
     Range = { 100, 10000 },
     Increment = 10,
@@ -2062,13 +2045,13 @@ lgrp:CreateSlider({
     Suffix = " studs",
     Flag = "LootSenseDistance",
     Callback = function(value)
-        lsdst = tonumber(value) or 1000
+        L.lsdst = tonumber(value) or 1000
     end,
 })
 
-lgrp:CreateDropdown({
+L.lgrp:CreateDropdown({
     Name = "仅透视物资品质",
-    Options = lsopts,
+    Options = L.lsopts,
     MultipleOptions = true,
     CurrentOption = {},
     Flag = "LootSenseQuality",
@@ -2076,53 +2059,53 @@ lgrp:CreateDropdown({
         local set = nil
         if type(options) == "table" then
             for _, lbl in ipairs(options) do
-                local typ = lsmap[lbl]
+                local typ = L.lsmap[lbl]
                 if typ then
                     set = set or {}
                     set[typ] = true
                 end
             end
         elseif type(options) == "string" then
-            local typ = lsmap[options]
+            local typ = L.lsmap[options]
             if typ then
                 set = { [typ] = true }
             end
         end
-        lstyp = set
+        L.lstyp = set
     end,
 })
 
-local lsold = lsroot:FindFirstChild("LootSense")
-if lsold then
-    lsold:Destroy()
+L.lsold = L.lsroot:FindFirstChild("LootSense")
+if L.lsold then
+    L.lsold:Destroy()
 end
 
-local lsgui = Instance.new("ScreenGui")
-lsgui.Name = "LootSense"
-lsgui.ResetOnSpawn = false
-lsgui.IgnoreGuiInset = true
-lsgui.ZIndexBehavior = Enum.ZIndexBehavior.Global
-lsgui.DisplayOrder = 999
-lsgui.Parent = lsroot
+L.lsgui = Instance.new("ScreenGui")
+L.lsgui.Name = "LootSense"
+L.lsgui.ResetOnSpawn = false
+L.lsgui.IgnoreGuiInset = true
+L.lsgui.ZIndexBehavior = Enum.ZIndexBehavior.Global
+L.lsgui.DisplayOrder = 999
+L.lsgui.Parent = L.lsroot
 
-local lsb = {}
-local lsc = {}
+L.lsb = {}
+L.lsc = {}
 
-local function lsText(lb, rec)
+L.lsText = function(lb, rec)
     local fld = lb:FindFirstChild("LootTable")
     local pool = fld and fld:GetAttribute("LootPool")
     local disp = fld and fld:GetAttribute("LootName")
     if not disp then
         disp = lb.Parent and lb.Parent.Name or "物资"
     end
-    disp = lsname[disp] or tostring(disp)
+    disp = L.lsname[disp] or tostring(disp)
 
     local cnt, ord = {}, {}
     if fld then
         for _, chd in ipairs(fld:GetChildren()) do
             if chd:IsA("ValueBase") then
-                local typ = lsItem(chd.Name)
-                if lstyp == nil or (typ ~= nil and lstyp[typ]) then
+                local typ = L.lsItem(chd.Name)
+                if L.lstyp == nil or (typ ~= nil and L.lstyp[typ]) then
                     if not cnt[chd.Name] then
                         cnt[chd.Name] = 0
                         table.insert(ord, chd.Name)
@@ -2138,16 +2121,16 @@ local function lsText(lb, rec)
     end
 
     local opd = fld and fld:GetAttribute("Opened") == true
-    local hid = lshit and #ord == 0 and (opd or rec.had == true)
+    local hid = L.lshit and #ord == 0 and (opd or rec.had == true)
 
     local blk = {
-        '<font color="#' .. lsHex(lstier[pool] or ice) .. '">[' .. lsEsc(disp) .. "]</font>",
+        '<font color="#' .. lsHex(L.lstier[pool] or L.ice) .. '">[' .. lsEsc(disp) .. "]</font>",
     }
 
     if #ord > 0 then
         local lns = {}
         for _, nm in ipairs(ord) do
-            local _, col = lsItem(nm)
+            local _, col = L.lsItem(nm)
             local ln = '<font color="#' .. lsHex(col) .. '">' .. lsEsc(nm) .. "</font>"
             if cnt[nm] > 1 then
                 ln ..= " x" .. cnt[nm]
@@ -2175,11 +2158,11 @@ local function lsText(lb, rec)
     return table.concat(blk, "\n"), hid
 end
 
-local function lsUpd(rec)
+L.lsUpd = function(rec)
     if not rec.lb.Parent then
         return
     end
-    local ok, txt, hid = pcall(lsText, rec.lb, rec)
+    local ok, txt, hid = pcall(L.lsText, rec.lb, rec)
     if not ok or hid then
         rec.gui.Enabled = false
         return
@@ -2191,13 +2174,13 @@ local function lsUpd(rec)
         for _ in string.gmatch(txt, "\n") do
             n += 1
         end
-        rec.gui.Size = UDim2.fromOffset(lswd, lsfs * n + 6)
+        rec.gui.Size = UDim2.fromOffset(L.lswd, L.lsfs * n + 6)
     end
     rec.gui.Enabled = true
 end
 
-local function lsReg(lb)
-    if lsb[lb] or not lb:IsA("BasePart") then
+L.lsReg = function(lb)
+    if L.lsb[lb] or not lb:IsA("BasePart") then
         return
     end
     local rec = { lb = lb, last = false, had = false }
@@ -2208,19 +2191,19 @@ local function lsReg(lb)
     gui.AlwaysOnTop = true
     gui.LightInfluence = 0
     gui.ClipsDescendants = false
-    gui.Size = UDim2.fromOffset(lswd, lsfs + 6)
+    gui.Size = UDim2.fromOffset(L.lswd, L.lsfs + 6)
     gui.StudsOffsetWorldSpace = Vector3.new(0, 2, 0)
     gui.Enabled = false
-    gui.Parent = lsgui
+    gui.Parent = L.lsgui
 
     local lbl = Instance.new("TextLabel")
     lbl.Name = "Info"
     lbl.BackgroundTransparency = 1
     lbl.Size = UDim2.fromScale(1, 1)
     lbl.Text = ""
-    lbl.TextSize = lsfs
+    lbl.TextSize = L.lsfs
     lbl.Font = Enum.Font.SourceSansSemibold
-    lbl.TextColor3 = ice
+    lbl.TextColor3 = L.ice
     lbl.TextStrokeTransparency = 0.6
     lbl.TextStrokeColor3 = Color3.fromRGB(0, 0, 0)
     lbl.TextXAlignment = Enum.TextXAlignment.Center
@@ -2231,46 +2214,46 @@ local function lsReg(lb)
 
     rec.gui = gui
     rec.lbl = lbl
-    lsb[lb] = rec
+    L.lsb[lb] = rec
 end
 
-local function lsDel(lb)
-    local rec = lsb[lb]
+L.lsDel = function(lb)
+    local rec = L.lsb[lb]
     if not rec then
         return
     end
-    lsb[lb] = nil
+    L.lsb[lb] = nil
     if rec.gui then
         rec.gui:Destroy()
     end
 end
 
 task.spawn(function()
-    for _, des in ipairs(wsp:GetDescendants()) do
+    for _, des in ipairs(L.wsp:GetDescendants()) do
         if des.Name == "LootBase" and des:IsA("BasePart") then
-            pcall(lsReg, des)
+            pcall(L.lsReg, des)
         end
     end
 end)
 
-table.insert(lsc, wsp.DescendantAdded:Connect(function(ins)
+table.insert(L.lsc, L.wsp.DescendantAdded:Connect(function(ins)
     if ins.Name == "LootBase" and ins:IsA("BasePart") then
-        pcall(lsReg, ins)
+        pcall(L.lsReg, ins)
     elseif ins.Name == "LootTable" and ins.Parent and ins.Parent.Name == "LootBase" then
-        pcall(lsReg, ins.Parent)
+        pcall(L.lsReg, ins.Parent)
     end
 end))
 
-local lsacc = 0
-table.insert(lsc, rsv.RenderStepped:Connect(function(dt)
-    lsacc += dt
-    if lsacc < lsint then
+L.lsacc = 0
+table.insert(L.lsc, L.rsv.RenderStepped:Connect(function(dt)
+    L.lsacc += dt
+    if L.lsacc < L.lsint then
         return
     end
-    lsacc = 0
+    L.lsacc = 0
 
-    if not lson then
-        for _, rec in pairs(lsb) do
+    if not L.lson then
+        for _, rec in pairs(L.lsb) do
             if rec.gui then
                 rec.gui.Enabled = false
             end
@@ -2278,35 +2261,35 @@ table.insert(lsc, rsv.RenderStepped:Connect(function(dt)
         return
     end
 
-    local chr = lplr.Character
+    local chr = L.lplr.Character
     local rtp = chr and chr:FindFirstChild("HumanoidRootPart")
-    local org = rtp and rtp.Position or cam0.CFrame.Position
+    local org = rtp and rtp.Position or L.cam0.CFrame.Position
 
-    for lb, rec in pairs(lsb) do
+    for lb, rec in pairs(L.lsb) do
         if not lb.Parent then
-            lsDel(lb)
-        elseif (lb.Position - org).Magnitude <= lsdst then
-            lsUpd(rec)
+            L.lsDel(lb)
+        elseif (lb.Position - org).Magnitude <= L.lsdst then
+            L.lsUpd(rec)
         else
             rec.gui.Enabled = false
         end
     end
 end))
-lgrp:CreateToggle({
+L.lgrp:CreateToggle({
     Name = "穿墙",
     CurrentValue = false,
     Flag = "Noclip",
     Callback = function(state)
-        nclp = state
+        L.nclp = state
         if state then
-            encl()
+            L.encl()
         else
-            dscl()
+            L.dscl()
         end
     end
 })
 
-lgrp:CreateToggle({
+L.lgrp:CreateToggle({
     Name = "秒互动",
     CurrentValue = false,
     Flag = "InstantPrompt",
@@ -2314,35 +2297,35 @@ lgrp:CreateToggle({
         if state then
             for _, prompt in pairs(workspace:GetDescendants()) do
                 if prompt:IsA("ProximityPrompt") then
-                    if not oht[prompt] then
-                        oht[prompt] = prompt.HoldDuration
+                    if not L.oht[prompt] then
+                        L.oht[prompt] = prompt.HoldDuration
                     end
                     prompt.HoldDuration = 0
                 end
             end
-            prc = workspace.DescendantAdded:Connect(function(obj)
+            L.prc = workspace.DescendantAdded:Connect(function(obj)
                 if obj:IsA("ProximityPrompt") then
-                    if not oht[obj] then
-                        oht[obj] = obj.HoldDuration
+                    if not L.oht[obj] then
+                        L.oht[obj] = obj.HoldDuration
                     end
                     obj.HoldDuration = 0
                 end
             end)
-            hbc = rsv.Heartbeat:Connect(function()
-                for prompt, _ in pairs(oht) do
+            L.hbc = L.rsv.Heartbeat:Connect(function()
+                for prompt, _ in pairs(L.oht) do
                     if prompt and prompt.Parent then
                         prompt.HoldDuration = 0
                     end
                 end
             end)
         else
-            if prc then
-                prc:Disconnect()
+            if L.prc then
+                L.prc:Disconnect()
             end
-            if hbc then
-                hbc:Disconnect()
+            if L.hbc then
+                L.hbc:Disconnect()
             end
-            for prompt, original in pairs(oht) do
+            for prompt, original in pairs(L.oht) do
                 if prompt and prompt.Parent then
                     prompt.HoldDuration = original
                 end
@@ -2351,234 +2334,384 @@ lgrp:CreateToggle({
     end
 })
 
-lgrp:CreateToggle({
+L.lgrp:CreateToggle({
     Name = "无限体力",
     CurrentValue = false,
     Flag = "InfStamina",
     Callback = function(state)
-        infsta = state
+        L.infsta = state
     end
 })
 
-lgrp:CreateToggle({
+L.lgrp:CreateToggle({
     Name = "极速射速",
     CurrentValue = false,
     Flag = "GcRpm",
     Callback = function(state)
-        rpmon = state
+        L.rpmon = state
         if state then
-            rcfg()
+            L.rcfg()
         end
-        acfg()
+        L.acfg()
     end
 })
 
-lgrp:CreateToggle({
+L.lgrp:CreateToggle({
     Name = "无后座力",
     CurrentValue = false,
     Flag = "GcNorecoil",
     Callback = function(state)
-        nrcon = state
+        L.nrcon = state
         if state then
-            cspr()
-            rcfg()
+            L.cspr()
+            L.rcfg()
         end
-        acfg()
+        L.acfg()
     end
 })
 
-lgrp:CreateToggle({
+L.lgrp:CreateToggle({
     Name = "免疫跌落伤害",
     CurrentValue = false,
     Flag = "NoFallDamage",
     Callback = function(state)
-        nofd = state
+        L.nofd = state
     end
 })
 
-lgrp:CreateToggle({
+L.lgrp:CreateToggle({
     Name = "免疫布娃娃状态",
     CurrentValue = false,
     Flag = "NoRagdoll",
     Callback = function(state)
-        norg = state
+        L.norg = state
     end
 })
 
-ogrp:CreateToggle({
+L.ogrp:CreateToggle({
     Name = "弹道可视化",
     CurrentValue = false,
     Flag = "Trajectory",
     Callback = function(state)
-        tron = state
-        if not state and not otron then
-            clrtrls()
+        L.tron = state
+        if not state and not L.otron then
+            L.clrtrls()
         end
     end
 })
 
-ogrp:CreateToggle({
+L.ogrp:CreateToggle({
     Name = "可视化别人弹道",
     CurrentValue = false,
     Flag = "OthersTrajectory",
     Callback = function(state)
-        otron = state
-        if not state and not tron then
-            clrtrls()
+        L.otron = state
+        if not state and not L.tron then
+            L.clrtrls()
         end
     end
 })
 
-rgrp:CreateToggle({
+L.aimasset = "rbxassetid://87867532553953"
+L.aimsize = 60
+L.aimtrans = 0.35
+L.aimspin = 180
+L.aimpart = "Head"
+
+L.ragtgt = function()
+    local target = L.gclose(nil, L.rtgt)
+    if target and L.valid(target) then
+        return target
+    end
+    return nil
+end
+
+L.satgt = function()
+    L.utgt()
+    if L.ctgt and L.valid(L.ctgt) then
+        return L.ctgt
+    end
+    return nil
+end
+
+L.mkaim = function(gettgt, guiname)
+    local sg = nil
+    local aim = nil
+    local conn = nil
+    local cur = nil
+    local lastwpos = nil
+    local wfrom = nil
+    local tstart = nil
+    local function stopaim()
+        if conn then
+            conn:Disconnect()
+            conn = nil
+        end
+        if sg then
+            sg:Destroy()
+            sg = nil
+        end
+        aim = nil
+        cur = nil
+        lastwpos = nil
+        wfrom = nil
+        tstart = nil
+    end
+    local function startaim()
+        if sg then
+            return
+        end
+        sg = Instance.new("ScreenGui")
+        sg.Name = guiname
+        sg.IgnoreGuiInset = true
+        sg.ResetOnSpawn = false
+        pcall(function()
+            sg.Parent = L.cg
+        end)
+        if not sg.Parent then
+            sg.Parent = L.lplr:WaitForChild("PlayerGui")
+        end
+        aim = Instance.new("ImageLabel")
+        aim.Size = UDim2.new(0, L.aimsize, 0, L.aimsize)
+        aim.AnchorPoint = Vector2.new(0.5, 0.5)
+        aim.BackgroundTransparency = 1
+        aim.Image = L.aimasset
+        aim.Visible = false
+        aim.Parent = sg
+        conn = L.rsv.RenderStepped:Connect(function(dt)
+            aim.Rotation = (aim.Rotation + L.aimspin * dt) % 360
+            local target = gettgt()
+            if target ~= cur then
+                cur = target
+                if target and lastwpos then
+                    wfrom = lastwpos
+                    tstart = os.clock()
+                else
+                    wfrom = nil
+                    tstart = nil
+                end
+            end
+            local targetpart = nil
+            if target and target.Parent then
+                local hum = target:FindFirstChildOfClass("Humanoid")
+                if hum and hum.Health > 0 then
+                    targetpart = target:FindFirstChild(L.aimpart) or target:FindFirstChild("Head")
+                end
+            end
+            if targetpart then
+                local wpos = targetpart.Position
+                local draww = wpos
+                if tstart and wfrom and L.aimtrans > 0 then
+                    local alpha = math.clamp((os.clock() - tstart) / L.aimtrans, 0, 1)
+                    local ease = 1 - math.pow(1 - alpha, 3)
+                    draww = wfrom:Lerp(wpos, ease)
+                    if alpha >= 1 then
+                        tstart = nil
+                        wfrom = nil
+                    end
+                end
+                lastwpos = draww
+                local cam = L.wsp.CurrentCamera
+                local sp, vis = nil, false
+                if cam then
+                    sp, vis = cam:WorldToViewportPoint(draww)
+                end
+                if sp and vis and sp.Z > 0 then
+                    aim.Visible = true
+                    aim.Position = UDim2.new(0, sp.X, 0, sp.Y)
+                else
+                    aim.Visible = false
+                end
+            else
+                aim.Visible = false
+                lastwpos = nil
+                tstart = nil
+                wfrom = nil
+            end
+        end)
+    end
+    return startaim, stopaim
+end
+
+L.rageaimstart, L.rageaimstop = L.mkaim(L.ragtgt, "ragebot_aimgui")
+L.silaimstart, L.silaimstop = L.mkaim(L.satgt, "SilentAim_aimgui")
+
+L.rgrp:CreateToggle({
     Name = "近战光环",
     CurrentValue = false,
     Flag = "MeleeAura",
     Callback = function(state)
-        meon = state
+        L.meon = state
     end
 })
 
-rgrp:CreateToggle({
+L.rgrp:CreateToggle({
     Name = "ragebot",
     CurrentValue = false,
     Flag = "Ragebot",
     Callback = function(state)
-        gunon = state
+        L.gunon = state
         if not state then
-            rld = false
+            L.rld = false
         end
     end
 })
 
-rgrp:CreateSlider({
+L.rgrp:CreateSlider({
     Name = "ragebot射击间隔(秒)",
     Range = { 0.01, 2 },
     Increment = 0.01,
     CurrentValue = 0.05,
     Flag = "RageFireDelay",
     Callback = function(value)
-        rfd = math.clamp(value, 0.01, 2)
+        L.rfd = math.clamp(value, 0.01, 2)
     end
 })
 
-rgrp:CreateToggle({
+L.rgrp:CreateToggle({
     Name = "攻击目标可视化",
     CurrentValue = false,
     Flag = "TargetVisuals",
     Callback = function(state)
-        vizon = state
+        L.vizon = state
     end
 })
 
-rgrp:CreateDropdown({
+L.rgrp:CreateToggle({
+    Name = "准星式可视化",
+    CurrentValue = false,
+    Flag = "ragebot_aim",
+    Callback = function(state)
+        if state then
+            L.rageaimstart()
+        else
+            L.rageaimstop()
+        end
+    end
+})
+
+L.rgrp:CreateDropdown({
     Name = "选择目标",
     Options = { "玩家", "npc", "全部" },
     CurrentOption = "玩家",
     AllowNone = false,
     Flag = "RageTarget",
     Callback = function(option)
-        rtgt = mtgt(option)
+        L.rtgt = L.mtgt(option)
     end
 })
 
-rgrp:CreateToggle({
+L.rgrp:CreateToggle({
     Name = "ragebot可视化弹道",
     CurrentValue = true,
     Flag = "Beam",
     Callback = function(state)
-        beon = state
+        L.beon = state
     end
 })
 
-rgrp:CreateToggle({
+L.rgrp:CreateToggle({
     Name = "打击音效",
     CurrentValue = true,
     Flag = "HitSound",
     Callback = function(state)
-        hson = state
+        L.hson = state
     end
 })
 
-agrp:CreateToggle({
+L.agrp:CreateToggle({
     Name = "子追",
     CurrentValue = false,
     Flag = "SilentAim",
     Callback = function(state)
-        saon = state
-        ffrm.Visible = state
+        L.saon = state
+        L.ffrm.Visible = state
         if state then
-            utgt()
+            L.utgt()
         else
-            ctgt = nil
+            L.ctgt = nil
         end
     end
 })
 
-agrp:CreateToggle({
+L.agrp:CreateToggle({
     Name = "子追可视化目标",
     CurrentValue = false,
     Flag = "SilentAimVisuals",
     Callback = function(state)
-        saviz = state
+        L.saviz = state
     end
 })
 
-agrp:CreateToggle({
+L.agrp:CreateToggle({
+    Name = "准星式可视化",
+    CurrentValue = false,
+    Flag = "SilentAim_aim",
+    Callback = function(state)
+        if state then
+            L.silaimstart()
+        else
+            L.silaimstop()
+        end
+    end
+})
+
+L.agrp:CreateToggle({
     Name = "掩体检测",
     CurrentValue = false,
     Flag = "WallCheck",
     Callback = function(state)
-        wchk = state
+        L.wchk = state
     end
 })
 
-agrp:CreateDropdown({
+L.agrp:CreateDropdown({
     Name = "子追部位",
     Options = { "Head", "Torso", "Left Arm", "Right Arm", "Left Leg", "Right Leg", "Random" },
     CurrentOption = "Head",
     AllowNone = false,
     Flag = "HitPart",
     Callback = function(name)
-        hpart = name
+        L.hpart = name
     end
 })
 
-agrp:CreateSlider({
+L.agrp:CreateSlider({
     Name = "子追命中几率",
     Range = { 0, 100 },
     Increment = 1,
     CurrentValue = 100,
     Flag = "HitChance",
     Callback = function(value)
-        hchc = value
+        L.hchc = value
     end
 })
 
-agrp:CreateSlider({
+L.agrp:CreateSlider({
     Name = "子追fov大小调整",
     Range = { 10, 500 },
     Increment = 1,
     CurrentValue = 100,
     Flag = "FovSize",
     Callback = function(value)
-        fovs = value
-        ffrm.Size = UDim2.fromOffset(value * 2, value * 2)
+        L.fovs = value
+        L.ffrm.Size = UDim2.fromOffset(value * 2, value * 2)
     end
 })
 
-agrp:CreateDropdown({
+L.agrp:CreateDropdown({
     Name = "目标类型",
     Options = { "玩家", "npc", "全部" },
     CurrentOption = "玩家",
     AllowNone = false,
     Flag = "SilentTarget",
     Callback = function(option)
-        stgt = mtgt(option)
+        L.stgt = L.mtgt(option)
     end
 })
 
-stab:CreateConfigManager({ Name = "Configs", Side = "Left" })
-stab:CreateThemeManager({ Name = "Themes", Side = "Right" })
+L.stab:CreateConfigManager({ Name = "Configs", Side = "Left" })
+L.stab:CreateThemeManager({ Name = "Themes", Side = "Right" })
 
 task.spawn(function()
     pcall(function()
