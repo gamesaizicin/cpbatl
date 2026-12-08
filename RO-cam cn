@@ -1,0 +1,2275 @@
+--goodboy
+local a = game:GetService("Players")
+local b = game:GetService("RunService")
+local c = game:GetService("UserInputService")
+local d = game:GetService("TweenService")
+local e = game:GetService("ReplicatedStorage")
+local f = game:GetService("CollectionService")
+local g = game:GetService("Workspace")
+
+local h = a.LocalPlayer
+
+local i = (function()
+	local j, k = pcall(function()
+		return gethui()
+	end)
+	if j and k then
+		return k
+	end
+	return h:WaitForChild("PlayerGui")
+end)()
+
+local l = {}
+
+do
+	local m = 13
+	local n = 1.6
+	local o = 2.4
+	local p = 1.5
+	local q = "TF_ForceTP_Cam"
+
+	local r, s = false, false
+	local t, u, v, w, x = nil, nil, nil, nil, 0
+
+	local y = RaycastParams.new()
+	y.FilterType = Enum.RaycastFilterType.Exclude
+	y.FilterDescendantsInstances = {}
+
+	local function z()
+		if t then
+			t:Destroy()
+		end
+		t, u = nil, nil
+	end
+
+	local function aa(ab)
+		z()
+		if not ab then
+			return
+		end
+		pcall(function()
+			local ac = ab:Clone()
+			ac.Name = "TF_OrbitGun"
+			for ad, ae in ipairs(ac:GetDescendants()) do
+				if ae:IsA("JointInstance") or ae:IsA("Constraint") then
+					ae:Destroy()
+				end
+			end
+			pcall(function()
+				ac:ScaleTo(p)
+			end)
+			local af = ac:GetBoundingBox()
+			local ag = Instance.new("Folder")
+			ag.Name = "TF_OrbitGun_Client"
+			ag.Parent = g
+			local ah = Instance.new("Part")
+			ah.Name = "Pivot"
+			ah.Anchored = true
+			ah.CanCollide = false
+			ah.CanQuery = false
+			ah.CanTouch = false
+			ah.CastShadow = false
+			ah.Size = Vector3.new(0.2, 0.2, 0.2)
+			ah.Transparency = 1
+			ah.CFrame = af
+			ah.Parent = ag
+			for ai, aj in ipairs(ac:GetDescendants()) do
+				if aj:IsA("BasePart") then
+					aj.Anchored = false
+					aj.CanCollide = false
+					aj.CanQuery = false
+					aj.CanTouch = false
+					aj.CastShadow = false
+					aj.Massless = true
+					aj.Transparency = 0
+					aj.LocalTransparencyModifier = 0
+					local ak = Instance.new("WeldConstraint")
+					ak.Part0 = ah
+					ak.Part1 = aj
+					ak.Parent = ah
+				end
+			end
+			ac.Parent = ag
+			t, u = ag, ah
+		end)
+	end
+
+	local function al(am)
+		local an = h.Character
+		local ao = an and an:FindFirstChild("TF_Gun")
+		if ao ~= w then
+			w = ao
+			aa(ao)
+		end
+		if not u or not u.Parent then
+			return
+		end
+		local ap = an and an:FindFirstChild("Head")
+		if not ap then
+			return
+		end
+		x = x - am * n
+		u.CFrame = CFrame.new(ap.Position + Vector3.new(0, o, 0)) * CFrame.Angles(0, x, 0)
+	end
+
+	local function aq()
+		local ar = g.CurrentCamera
+		if not ar then
+			return
+		end
+		local as = h.Character
+		local at = {}
+		if as then
+			table.insert(at, as)
+		end
+		if t then
+			table.insert(at, t)
+		end
+		y.FilterDescendantsInstances = at
+		local au = ar.CFrame
+		local av = g:Raycast(au.Position, -au.LookVector * m, y)
+		local aw = m
+		if av then
+			aw = math.max(2, av.Distance - 1)
+		end
+		ar.CFrame = au * CFrame.new(0, 0, aw)
+		local ax = ar:FindFirstChild("TF_Viewmodel")
+		if ax then
+			for ay, az in ipairs(ax:GetDescendants()) do
+				if az:IsA("BasePart") then
+					az.LocalTransparencyModifier = 1
+				end
+			end
+		end
+		if as then
+			for ba, bb in ipairs(as:GetChildren()) do
+				if bb:IsA("BasePart") then
+					bb.LocalTransparencyModifier = 0
+					local bc = bb.Name
+					if bc:find("Arm") or bc:find("Hand") then
+						bb.Transparency = 0
+					end
+				end
+			end
+			local bd = as:FindFirstChild("TF_Gun")
+			if bd then
+				for be, bf in ipairs(bd:GetDescendants()) do
+					if bf:IsA("BasePart") then
+						bf.LocalTransparencyModifier = 0
+						bf.Transparency = 0
+					end
+				end
+			end
+		end
+	end
+
+	local function bg(bh)
+		if bh == r then
+			return
+		end
+		r = bh
+		if bh then
+			pcall(function()
+				b:UnbindFromRenderStep(q)
+			end)
+			b:BindToRenderStep(q, Enum.RenderPriority.Camera.Value + 10, aq)
+		else
+			pcall(function()
+				b:UnbindFromRenderStep(q)
+			end)
+			local bi = g.CurrentCamera
+			if bi then
+				local bj = bi:FindFirstChild("TF_Viewmodel")
+				if bj then
+					for bk, bl in ipairs(bj:GetDescendants()) do
+						if bl:IsA("BasePart") then
+							bl.LocalTransparencyModifier = 0
+						end
+					end
+				end
+			end
+			local bm = h.Character
+			if bm then
+				for bn, bo in ipairs(bm:GetChildren()) do
+					if bo:IsA("BasePart") then
+						local bp = bo.Name
+						if bp:find("Arm") or bp:find("Hand") then
+							bo.Transparency = 1
+						end
+					end
+				end
+				local bq = bm:FindFirstChild("TF_Gun")
+				if bq then
+					for br, bs in ipairs(bq:GetDescendants()) do
+						if bs:IsA("BasePart") then
+							bs.LocalTransparencyModifier = 1
+							bs.Transparency = 1
+						end
+					end
+				end
+			end
+		end
+	end
+
+	local function bt(bu)
+		if bu == s then
+			return
+		end
+		s = bu
+		if bu then
+			w = nil
+			v = b.RenderStepped:Connect(al)
+		else
+			if v then
+				v:Disconnect()
+			end
+			v = nil
+			z()
+			w = nil
+		end
+	end
+
+	l.a = bg
+	l.b = bt
+end
+do
+	local bv = false
+	local bw = 3
+	local bx
+
+	local function by()
+		if bx then
+			bx:Disconnect()
+			bx = nil
+		end
+		if not bv then
+			return
+		end
+		bx = b.RenderStepped:Connect(function()
+			local bz = h.Character
+			local ca = bz and bz:FindFirstChild("HumanoidRootPart")
+			if ca then
+				ca.CFrame = ca.CFrame * CFrame.Angles(0, math.rad(45 * bw), 0)
+			end
+		end)
+	end
+
+	l.c = function(cb)
+		bv = cb and true or false
+		by()
+	end
+end
+
+do
+	local cc = false
+	local cd = 22
+	local ce
+
+	local function cf()
+		if ce then
+			ce:Disconnect()
+			ce = nil
+		end
+		if not cc then
+			return
+		end
+		ce = b.Heartbeat:Connect(function(cg)
+			local ch = h.Character
+			if not ch then
+				return
+			end
+			local ci = ch:FindFirstChild("HumanoidRootPart")
+			local cj = ch:FindFirstChildOfClass("Humanoid")
+			if not ci or not cj then
+				return
+			end
+			local ck = cj.MoveDirection
+			if ck.Magnitude > 0 then
+				ci.CFrame = ci.CFrame + ck * cd * cg
+			end
+		end)
+	end
+
+	l.g = function(cl)
+		cc = cl and true or false
+		cf()
+	end
+	l.h = function(cm)
+		cd = cm
+	end
+end
+
+do
+	local cn = e
+	local co = f
+	local cp = g
+
+	local cq = h.PlayerScripts.Client.Lib
+	local cr = require(cq.AimRay)
+	local cs = require(cq.ShotPassList)
+	local ct = require(cq.CasingFx)
+	local cu = require(cn.Shared.BodyOf)
+
+	local cv = cr.shot
+
+	local cw = {
+		"Head",
+		"UpperTorso", "LowerTorso", "HumanoidRootPart",
+		"LeftUpperArm", "LeftLowerArm", "LeftHand",
+		"RightUpperArm", "RightLowerArm", "RightHand",
+		"LeftUpperLeg", "LeftLowerLeg", "LeftFoot",
+		"RightUpperLeg", "RightLowerLeg", "RightFoot",
+	}
+
+	local cx = { "random" }
+	for cy, cz in ipairs(cw) do
+		cx[#cx + 1] = cz
+	end
+
+	local da = {
+		Enabled = false,
+		WallCheck = true,
+		TeamCheck = true,
+		FOVRadius = 200,
+		HitChance = 100,
+		TargetPart = "Head",
+	}
+
+	local db = RaycastParams.new()
+	db.FilterType = Enum.RaycastFilterType.Exclude
+	db.IgnoreWater = true
+
+	local function dc(dd)
+		if typeof(dd) ~= "RaycastParams" or dd.FilterType ~= Enum.RaycastFilterType.Exclude then
+			return dd
+		end
+		local de = dd.FilterDescendantsInstances
+		local df = {}
+		if h.Character then
+			df[#df + 1] = h.Character
+		end
+		if cp.CurrentCamera then
+			df[#df + 1] = cp.CurrentCamera
+		end
+		local dg, dh = pcall(ct.folder)
+		if dg and dh then
+			df[#df + 1] = dh
+		end
+		local di = false
+		for dj = 1, #df do
+			local dk = df[dj]
+			local dl = false
+			for dm = 1, #de do
+				if de[dm] == dk then
+					dl = true
+					break
+				end
+			end
+			if not dl then
+				de[#de + 1] = dk
+				di = true
+			end
+		end
+		if di then
+			dd.FilterDescendantsInstances = de
+		end
+		return dd
+	end
+
+	local function dn()
+		local dp = {}
+		if h.Character then
+			dp[#dp + 1] = h.Character
+		end
+		if cp.CurrentCamera then
+			dp[#dp + 1] = cp.CurrentCamera
+		end
+		local dq, dr = pcall(ct.folder)
+		if dq and dr then
+			dp[#dp + 1] = dr
+		end
+		db.FilterDescendantsInstances = dp
+		local ds, dt = pcall(cs.params, db)
+		return dc((ds and typeof(dt) == "RaycastParams") and dt or db)
+	end
+
+	local function du(dv, dw)
+		if not dv then
+			return false
+		end
+		if dv:GetAttribute("TF_Ragdoll") == true then
+			return false
+		end
+		if co:HasTag(dv, "TF_Corpse") then
+			return false
+		end
+		if dw and (dw.Health <= 0 or dw:GetState() == Enum.HumanoidStateType.Dead) then
+			return false
+		end
+		return true
+	end
+
+	local function dx(dy)
+		if not dy then
+			return nil
+		end
+		local dz = a:GetPlayerFromCharacter(dy)
+		if dz then
+			local ea = dz:GetAttribute("TF_Team")
+			if ea ~= nil then
+				return tostring(ea)
+			end
+			if dz.Team then
+				return dz.Team.Name
+			end
+		end
+		local eb = dy:GetAttribute("TF_Team")
+		if eb ~= nil then
+			return tostring(eb)
+		end
+		return nil
+	end
+
+	local function ec()
+		local ed = h:GetAttribute("TF_Team")
+		if ed ~= nil then
+			return tostring(ed)
+		end
+		if h.Team then
+			return h.Team.Name
+		end
+		return nil
+	end
+
+	local function ee(ef)
+		if not da.TeamCheck then
+			return false
+		end
+		local eg = ec()
+		local eh = dx(ef)
+		return eg ~= nil and eh ~= nil and eg == eh
+	end
+
+	local function ei(ej, ek, el)
+		if ek and ek:IsA("BasePart") and ek.Parent then
+			return ek
+		end
+		if da.TargetPart == "random" then
+			local em = {}
+			for en, eo in ipairs(cw) do
+				local ep = ej:FindFirstChild(eo)
+				if ep and ep:IsA("BasePart") then
+					em[#em + 1] = ep
+				end
+			end
+			if #em > 0 then
+				if el then
+					return em[math.random(1, #em)]
+				end
+				return em[1]
+			end
+		else
+			local eq = ej:FindFirstChild(da.TargetPart)
+			if eq and eq:IsA("BasePart") then
+				return eq
+			end
+		end
+		local er = ej:FindFirstChild("Head") or ej:FindFirstChild("HumanoidRootPart") or ej:FindFirstChildWhichIsA("BasePart")
+		if er and er:IsA("BasePart") then
+			return er
+		end
+		return nil
+	end
+
+	local es, et = {}, 0
+	local function eu()
+		local ev = os.clock()
+		if ev - et < 0.2 then
+			return
+		end
+		et = ev
+		local ew, ex = {}, {}
+
+		local function ey(ez, fa)
+			if not ez or not ez:IsA("Model") or ex[ez] then
+				return
+			end
+			if ez == h.Character or string.sub(ez.Name, -7) == "_TFView" then
+				return
+			end
+			local fb = ez:FindFirstChildOfClass("Humanoid")
+			if not du(ez, fb) or ee(ez) then
+				return
+			end
+			local fc = ei(ez, fa, false)
+			if not fc then
+				return
+			end
+			ex[ez] = true
+			ew[#ew + 1] = { model = ez, custom = fa }
+		end
+
+		for fd, fe in ipairs(a:GetPlayers()) do
+			if fe ~= h and fe.Character then
+				ey(fe.Character)
+			end
+		end
+		for ff, fg in ipairs(co:GetTagged("TF_BotRig")) do
+			ey(fg)
+		end
+		for fh, fi in ipairs(co:GetTagged("ZombieHit")) do
+			if typeof(fi) == "Instance" and fi:IsA("BasePart") then
+				ey(fi:GetFirstAncestorOfClass("Model"), fi)
+			end
+		end
+		local fj = cp:FindFirstChild("Targets")
+		if fj then
+			for fk, fl in ipairs(fj:GetChildren()) do
+				if fl:IsA("Model") then
+					ey(fl)
+				end
+			end
+		end
+		es = ew
+	end
+
+	local function fm(fn, fo, fp)
+		local fq, fr = pcall(cs.castThrough, fn, fo, fp)
+		if fq and (fr == nil or typeof(fr) == "RaycastResult") then
+			return fr
+		end
+		return cp:Raycast(fn, fo, fp)
+	end
+
+	local function fs(ft)
+		if h.Character and ft:IsDescendantOf(h.Character) then
+			return true
+		end
+		if cp.CurrentCamera and ft:IsDescendantOf(cp.CurrentCamera) then
+			return true
+		end
+		local fu = ft:FindFirstAncestorOfClass("Model")
+		if fu and string.sub(fu.Name, -7) == "_TFView" then
+			local fv = string.sub(fu.Name, 1, #fu.Name - 7)
+			if fv == h.Name or (h.Character and fv == h.Character.Name) then
+				return true
+			end
+		end
+		return false
+	end
+
+	local function fw(fx, fy)
+		local fz = cp.CurrentCamera
+		if not fz then
+			return nil
+		end
+		eu()
+		local ga = fz.ViewportSize
+		local gb = Vector2.new(ga.X * 0.5, ga.Y * 0.5)
+		local gc = da.WallCheck and dn() or nil
+		local gd = math.max(tonumber(fy) or 400, 50)
+		local ge, gf, gg = nil, math.huge, nil
+
+		for gh = 1, #es do
+			local gi = es[gh]
+			local gj = ei(gi.model, gi.custom, true)
+			if gi.model.Parent and gj and gj.Parent then
+				local gk = gj.Position - fx
+				local gl = gk.Magnitude
+				if gl > 0.5 and gl <= gd then
+					local gm = fz:WorldToViewportPoint(gj.Position)
+					if gm.Z > 0 then
+						local gn = (Vector2.new(gm.X, gm.Y) - gb).Magnitude
+						if gn <= da.FOVRadius then
+							local go = true
+							if da.WallCheck then
+								go = false
+								local gp = gk.Unit
+								local gq = gl + 2
+								local gr = fx
+								for gs = 1, 6 do
+									local gt = fm(gr, gp * gq, gc)
+									if not gt or not gt.Instance then
+										go = true
+										break
+									end
+									local gu = gt.Instance
+									if gu == gj or gu:IsDescendantOf(gi.model) or cu.find(gu) == gi.model then
+										go = true
+										break
+									end
+									local gv = gu:FindFirstAncestorOfClass("Model")
+									if gv and string.sub(gv.Name, -7) == "_TFView" then
+										local gw = string.sub(gv.Name, 1, #gv.Name - 7)
+										local gx = a:FindFirstChild(gw)
+										if gw == gi.model.Name or (gx and gx.Character == gi.model) then
+											go = true
+											break
+										end
+									end
+									if fs(gu) then
+										local gy = (gt.Position - gr).Magnitude
+										if gy >= gq then
+											break
+										end
+										gr = gt.Position + gp * 0.05
+										gq = gq - gy - 0.05
+									else
+										break
+									end
+								end
+							end
+							if go then
+								if gn < gf then
+									gf = gn
+									ge = gj
+									gg = { dist = gl, model = gi.model }
+								end
+							end
+						end
+					end
+				end
+			end
+		end
+		return ge, gg
+	end
+	cr.shot = function(gz, ha, hb, hc)
+		local hd, he, hf, hg = cv(gz, ha, hb, hc)
+		if not da.Enabled then
+			return hd, he, hf, hg
+		end
+		if da.HitChance <= 0 or (da.HitChance < 100 and math.random(1, 100) > da.HitChance) then
+			return hd, he, hf, hg
+		end
+		local hh, hi = pcall(fw, hd, ha)
+		if not hh or not hi then
+			return hd, he, hf, hg
+		end
+		local hj = hi.Position - hd
+		if hj.Magnitude < 0.5 then
+			return hd, he, hf, hg
+		end
+		local hk = hj.Unit
+		local hl = hi.Position - hf
+		hl = hl.Magnitude > 1e-3 and hl.Unit or hk
+		if type(cr.last) == "table" then
+			cr.last.dir = hk
+		end
+		return hd, hk, hf, hl
+	end
+
+	local hm = i:FindFirstChild("SA_FovGui")
+	if hm then
+		hm:Destroy()
+	end
+
+	local hn = Instance.new("ScreenGui")
+	hn.Name = "SA_FovGui"
+	hn.IgnoreGuiInset = true
+	hn.ResetOnSpawn = false
+	hn.DisplayOrder = 999998
+	hn.Parent = i
+
+	local ho = Instance.new("Frame")
+	ho.AnchorPoint = Vector2.new(0.5, 0.5)
+	ho.Position = UDim2.fromScale(0.5, 0.5)
+	ho.Size = UDim2.fromOffset(da.FOVRadius * 2, da.FOVRadius * 2)
+	ho.BackgroundTransparency = 1
+	ho.BorderSizePixel = 0
+	ho.Active = false
+	ho.Selectable = false
+	ho.Parent = hn
+
+	local hp = Instance.new("UICorner")
+	hp.CornerRadius = UDim.new(1, 0)
+	hp.Parent = ho
+
+	local hq = Instance.new("UIStroke")
+	hq.Color = Color3.fromRGB(255, 255, 255)
+	hq.Thickness = 1.5
+	hq.Transparency = 0.2
+	hq.Parent = ho
+
+	local hr = b.RenderStepped:Connect(function()
+		ho.Visible = da.Enabled
+		ho.Size = UDim2.fromOffset(da.FOVRadius * 2, da.FOVRadius * 2)
+	end)
+
+	l.i = da
+	l.j = cx
+	l.k = function()
+		da.Enabled = false
+		cr.shot = cv
+		if hr then
+			hr:Disconnect()
+			hr = nil
+		end
+		if hn then
+			hn:Destroy()
+			hn = nil
+		end
+	end
+end
+do
+	local hs = a
+	local ht = b
+	local hu = g
+	local hv = e
+	local hw = d
+	local hx = h
+
+	local hy = hv:WaitForChild("TacticalFpNet")
+	local hz = hy:WaitForChild("Fire")
+	local ia = hy:WaitForChild("ShieldNote")
+	local ib = hy:WaitForChild("AmmoSync")
+	local ic = hy:WaitForChild("Reload")
+
+	local id = 0.1
+	local ie = 25
+	local ig = 3
+	local ih = 2000
+	local ii = 0.62
+	local ij = 9
+
+	local ik = Color3.fromRGB(0, 200, 255)
+	local il = Color3.fromRGB(89, 145, 246)
+	local im = Color3.fromRGB(100, 95, 245)
+	local io = "rbxassetid://7151778302"
+
+	local ip = { aim = false, wall = true, team = true, safe = true, snd = true, bm = true }
+	l.l = ip
+
+	local iq = { g = nil, m = 0, r = 0 }
+	local ir = {}
+	local is = {}
+	local it = nil
+	local iu = 0
+	local iv = false
+	local iw = 0
+	local ix = 0
+	local iy = 0
+	local iz = 0
+	local ja = 0
+
+	local jb, jc
+	do
+		local jd, je = pcall(function()
+			return Drawing.new("Square")
+		end)
+		if jd and je then
+			jb = je
+			je.Thickness = 1
+			je.Filled = false
+			je.Color = Color3.fromRGB(255, 55, 55)
+			je.Visible = false
+		end
+		local jf, jg = pcall(function()
+			return Drawing.new("Text")
+		end)
+		if jf and jg then
+			jc = jg
+			jg.Size = 14
+			jg.Center = true
+			jg.Outline = true
+			jg.Color = Color3.fromRGB(255, 60, 60)
+			jg.Visible = false
+		end
+	end
+
+	local function jh(ji)
+		local jj = hs:GetPlayerFromCharacter(ji)
+		local jk
+		if jj then
+			jk = jj:GetAttribute("TF_Team")
+		else
+			jk = ji:GetAttribute("TF_Team")
+		end
+		if type(jk) ~= "string" then
+			return nil
+		end
+		return jk
+	end
+
+	local function jl(jm)
+		local jn = jm:GetAttribute("TF_SpawnProt")
+		if type(jn) == "number" and hu:GetServerTimeNow() < jn then
+			return true
+		end
+		local jo = is[jm]
+		if jo and os.clock() < jo then
+			return true
+		end
+		if jm:FindFirstChildOfClass("ForceField") then
+			return true
+		end
+		return false
+	end
+
+	local function jp()
+		local jq = hx.Character
+		if not jq then
+			return true
+		end
+		local jr = jq:FindFirstChildOfClass("Humanoid")
+		if not jr or jr.Health <= 0 or jr:GetState() == Enum.HumanoidStateType.Dead then
+			return true
+		end
+		if hx:GetAttribute("TF_InLobby") == true or hx:GetAttribute("TF_Lobby") == true then
+			return true
+		end
+		if hu:GetAttribute("TF_InLobby") == true or hu:GetAttribute("TF_Lobby") == true then
+			return true
+		end
+		if hx:GetAttribute("TF_InMatch") == false or hx:GetAttribute("TF_InGame") == false then
+			return true
+		end
+		local js = hx:GetAttribute("TF_Team")
+		if type(js) == "string" then
+			local jt = string.lower(js)
+			if jt == "lobby" or jt == "spectator" or jt == "spectators" or jt == "waiting" then
+				return true
+			end
+		end
+		local ju = hx.Team
+		if ju and type(ju.Name) == "string" then
+			local jv = string.lower(ju.Name)
+			if jv == "lobby" or jv == "spectator" or jv == "spectators" or jv == "waiting" then
+				return true
+			end
+		end
+		for jw = 1, 3 do
+			local jx
+			if jw == 1 then
+				jx = hx
+			elseif jw == 2 then
+				jx = hu
+			else
+				jx = hv
+			end
+			local jy
+			pcall(function()
+				jy = jx:GetAttributes()
+			end)
+			if jy then
+				for jz, ka in pairs(jy) do
+					local kb = string.lower(jz)
+					if kb:find("lobby", 1, true) or kb:find("round", 1, true) or kb:find("state", 1, true) or kb:find("match", 1, true) or kb:find("phase", 1, true) then
+						if type(ka) == "string" then
+							local kc = string.lower(ka)
+							if kc == "lobby" or kc == "intermission" or kc == "waiting" or kc == "warmup" or kc == "pregame" or kc == "preround" or kc == "ended" or kc == "postgame" or kc == "results" then
+								return true
+							end
+						elseif type(ka) == "boolean" then
+							if (kb:find("lobby", 1, true) or kb:find("intermission", 1, true)) and ka == true then
+								return true
+							end
+							if (kb:find("inmatch", 1, true) or kb:find("ingame", 1, true) or kb:find("playing", 1, true) or kb:find("roundactive", 1, true)) and ka == false then
+								return true
+							end
+						end
+					end
+				end
+			end
+		end
+		return false
+	end
+
+	local function jw()
+		local jx = { hu.CurrentCamera }
+		local jy = hx.Character
+		if jy then
+			table.insert(jx, jy)
+		end
+		for jz, ka in ipairs({ "TF_Lasers", "TF_CorpseFx", "TF_LocalCorpses", "Corpses", "TF_GroundItems" }) do
+			local kb = hu:FindFirstChild(ka)
+			if kb then
+				table.insert(jx, kb)
+			end
+		end
+		local kc = RaycastParams.new()
+		kc.FilterType = Enum.RaycastFilterType.Exclude
+		kc.FilterDescendantsInstances = jx
+		kc.IgnoreWater = true
+		return kc
+	end
+
+	local function kd(ke)
+		local kf = hu.CurrentCamera
+		if not kf then
+			return false
+		end
+		local kg = kf.CFrame.Position
+		local kh = jw()
+		local ki = { ke.head.Position, ke.root.Position + Vector3.new(0, 1.2, 0), ke.root.Position }
+		for kj, kk in ipairs(ki) do
+			local kl = hu:Raycast(kg, kk - kg, kh)
+			if not kl or kl.Instance:IsDescendantOf(ke.model) then
+				return true
+			end
+		end
+		return false
+	end
+
+	local function km(kn)
+		local ko = hu.CurrentCamera
+		if not ko then
+			return false
+		end
+		local kp = ko.CFrame.Position
+		local kq, kr = ko:WorldToViewportPoint(kn.head.Position)
+		if not kr then
+			return false
+		end
+		local ks = kn.head.Position - kp
+		if ks.Magnitude < 1 then
+			return false
+		end
+		return math.deg(math.acos(math.clamp(ko.CFrame.LookVector:Dot(ks.Unit), -1, 1))) <= ie
+	end
+
+	local function kt()
+		local ku = {}
+		local kv = hx.Character
+		local kw
+		if kv then
+			local kx = kv:FindFirstChild("HumanoidRootPart")
+			kw = kx and kx.Position
+		end
+		if not kw then
+			local ky = hu.CurrentCamera
+			kw = ky and ky.CFrame.Position
+		end
+		if not kw then
+			return ku
+		end
+		local kz = hx:GetAttribute("TF_Team")
+		if type(kz) ~= "string" then
+			kz = nil
+		end
+		for la, lb in ipairs(hu:GetChildren()) do
+			if lb:IsA("Model") and lb ~= kv and string.sub(lb.Name, -7) ~= "_TFView" then
+				local lc = lb:FindFirstChildOfClass("Humanoid")
+				if lc and lc.Health > 0 and lc:GetState() ~= Enum.HumanoidStateType.Dead then
+					local ld = true
+					if ip.team and kz then
+						local le = jh(lb)
+						if le and le == kz then
+							ld = false
+						end
+					end
+					if ld and not jl(lb) then
+						local lf = lb:FindFirstChild("Head")
+						local lg = lb:FindFirstChild("HumanoidRootPart")
+						local lh = lb:FindFirstChild("UpperTorso") or lb:FindFirstChild("Torso") or lg
+						if lf and lg and lh then
+							local li = (lg.Position - kw).Magnitude
+							if li <= ih then
+								table.insert(ku, { model = lb, hum = lc, head = lf, root = lg, torso = lh, dist = li })
+							end
+						end
+					end
+				end
+			end
+		end
+		table.sort(ku, function(lj, lk)
+			return lj.dist < lk.dist
+		end)
+		return ku
+	end
+
+	local function ll()
+		local lm = hx.Character
+		if not lm then
+			return nil
+		end
+		local ln = lm:FindFirstChild("TF_Gun")
+		if not ln then
+			return nil
+		end
+		local lo = ln:GetAttribute("Weapon")
+		if type(lo) ~= "string" then
+			return nil
+		end
+		return lo
+	end
+
+	local function lp()
+		if not ip.safe then
+			return id
+		end
+		return math.max(id, 60 / 360 * 1.15)
+	end
+
+	local function lq(lr)
+		if not ip.safe then
+			return lr.head
+		end
+		local ls = iz + ja
+		if ls >= 8 and iz / ls > ii then
+			return lr.torso
+		end
+		return lr.head
+	end
+
+	local function lt()
+		local lu = hx.Character
+		local lv = lu and lu:FindFirstChild("Head")
+		if lv then
+			return lv.Position
+		end
+		local lw = hu.CurrentCamera
+		if lw then
+			return lw.CFrame.Position
+		end
+		return nil
+	end
+
+	local function lx()
+		local ly = hx.Character
+		if not ly then
+			return nil
+		end
+		local lz = ly:FindFirstChild("TF_Gun")
+		if not lz then
+			return nil
+		end
+		local ma = lz:FindFirstChild("Muzzle", true)
+		if not ma then
+			return nil
+		end
+		if ma:IsA("Attachment") then
+			return ma.WorldPosition
+		end
+		if ma:IsA("BasePart") then
+			return ma.Position
+		end
+		return nil
+	end
+
+	local function mb(mc, md, me)
+		local mf = md - mc
+		if mf.Magnitude < 0.01 then
+			return true
+		end
+		local mg = hu:Raycast(mc, mf, jw())
+		return not mg or mg.Instance:IsDescendantOf(me)
+	end
+
+	local function mh(mi, mj)
+		local mk = { mi.head, mi.torso }
+		local ml = iz + ja
+		if ip.safe and ml >= 8 and iz / ml > ii then
+			mk = { mi.torso, mi.head }
+		end
+		for mm, mn in ipairs(mk) do
+			if mn and mn.Parent and mb(mj, mn.Position, mi.model) then
+				return mn
+			end
+		end
+		return nil
+	end
+
+	local mo = 0
+
+	local function mp()
+		local mq = hx.Character
+		if not mq then
+			return nil
+		end
+		local mr = mq:FindFirstChild("HumanoidRootPart")
+		if not mr then
+			return nil
+		end
+		local ms, mt = nil, math.huge
+		for mu, mv in ipairs(hs:GetPlayers()) do
+			if mv ~= hx then
+				local mw = mv.Character
+				if mw then
+					local mx = mw:FindFirstChild("Head")
+					local my = mw:FindFirstChildOfClass("Humanoid")
+					if mx and my and my.Health > 0 then
+						local mz = (mr.Position - mx.Position).Magnitude
+						if mz < mt then
+							mt = mz
+							ms = mx.Position
+						end
+					end
+				end
+			end
+		end
+		return ms
+	end
+
+	local function na(nb, nc, nd, ne, nf, ng, nh)
+		local ni = Instance.new("Beam")
+		ni.Attachment0 = nb
+		ni.Attachment1 = nc
+		ni.Color = ne
+		ni.LightEmission = 0.35
+		ni.LightInfluence = 0
+		ni.Width0 = nd
+		ni.Width1 = nd
+		ni.FaceCamera = true
+		ni.Segments = 6
+		ni.Texture = ng
+		ni.TextureMode = Enum.TextureMode.Wrap
+		ni.TextureSpeed = 1.2
+		ni.TextureLength = nh
+		ni.Transparency = NumberSequence.new(nf)
+		ni.Parent = hu.Terrain
+		return ni
+	end
+
+	local function nj(nk, nl, nm, nn)
+		local no = Instance.new("Part")
+		no.Size = Vector3.new(nl, nl, nl)
+		no.Shape = Enum.PartType.Ball
+		no.Material = Enum.Material.SmoothPlastic
+		no.Color = nm
+		no.Anchored = true
+		no.CanCollide = false
+		no.CanQuery = false
+		no.CanTouch = false
+		no.Transparency = nn
+		no.Position = nk
+		no.Parent = hu
+		return no
+	end
+
+	local function np(nq)
+		local nr = hx.Character
+		if not nr then
+			return nil
+		end
+		local ns = nr:FindFirstChild("TF_Gun")
+		local nt = nil
+		if ns then
+			if ns:IsA("BasePart") then
+				nt = ns.Position
+			else
+				local nu, nv = pcall(function()
+					return ns:GetBoundingBox()
+				end)
+				if nu and nv then
+					nt = nv.Position
+				end
+				if not nt and ns:IsA("Model") and ns.PrimaryPart then
+					nt = ns.PrimaryPart.Position
+				end
+				if not nt then
+					for nw, nx in ipairs(ns:GetDescendants()) do
+						if nx:IsA("BasePart") then
+							nt = nx.Position
+							break
+						end
+					end
+				end
+			end
+		end
+		if not nt then
+			local ny = hu.CurrentCamera
+			nt = ny and ny.CFrame.Position
+		end
+		if not nt then
+			return nil
+		end
+		local nz = nil
+		if nq then
+			local oa = nq - nt
+			if oa.Magnitude > 0.001 then
+				nz = oa.Unit
+			end
+		end
+		if not nz then
+			local ob = hu.CurrentCamera
+			nz = ob and ob.CFrame.LookVector
+		end
+		if not nz then
+			nz = Vector3.new(0, 0, -1)
+		end
+		if ns then
+			local oc = nil
+			local od = -math.huge
+			for oe, of in ipairs(ns:GetDescendants()) do
+				if of:IsA("BasePart") then
+					local og = of.Position:Dot(nz)
+					if og > od then
+						od = og
+						oc = of
+					end
+				end
+			end
+			if oc then
+				local oh = 0.5 * (math.abs(nz:Dot(oc.CFrame.RightVector)) * oc.Size.X + math.abs(nz:Dot(oc.CFrame.UpVector)) * oc.Size.Y + math.abs(nz:Dot(oc.CFrame.LookVector)) * oc.Size.Z)
+				return oc.Position + nz * (oh + 0.05)
+			end
+		end
+		local oi = nr:FindFirstChild("HumanoidRootPart")
+		if oi then
+			return oi.Position + oi.CFrame.LookVector * 1.2 + Vector3.new(0, 0.6, 0)
+		end
+		local oj = hu.CurrentCamera
+		if oj then
+			return oj.CFrame.Position
+		end
+		return nil
+	end
+
+	local function ok()
+		local ol = hx.Character
+		if not ol then
+			return nil
+		end
+		local om = ol:FindFirstChild("HumanoidRootPart")
+		if not om then
+			return nil
+		end
+		return om.Position + om.CFrame.LookVector * 25 + Vector3.new(0, 0.6, 0)
+	end
+
+	local function on(oo)
+		if oo then
+			return oo
+		end
+		local op = mp()
+		if op then
+			return op
+		end
+		return ok()
+	end
+
+	local function oq(ot)
+		local ou = Instance.new("Part")
+		ou.Size = Vector3.new(0.1, 0.1, 0.1)
+		ou.Transparency = 1
+		ou.CanCollide = false
+		ou.CanQuery = false
+		ou.CanTouch = false
+		ou.Anchored = true
+		ou.Position = ot
+		ou.Parent = hu
+		local ov = Instance.new("Sound")
+		ov.SoundId = "rbxassetid://17148249625"
+		ov.Volume = 1
+		ov.Parent = ou
+		ov:Play()
+		ov.Ended:Connect(function()
+			ou:Destroy()
+		end)
+	end
+
+	local function ow(ox)
+		if mo >= 3 then
+			return
+		end
+		local oy = on(ox)
+		if not oy then
+			return
+		end
+		local oz = np(oy)
+		if not oz then
+			return
+		end
+		local pa = oy - oz
+		if pa.Magnitude < 0.001 then
+			return
+		end
+		local pb = pa.Unit
+		local pc = math.abs(pb.X) < 0.9 and Vector3.new(1, 0, 0) or Vector3.new(0, 1, 0)
+		local pd = pb:Cross(pc).Unit
+		local pe = pb:Cross(pd).Unit
+		local pf = 12
+		local pg = 1
+		local ph = 0.28
+		local function pi(pj, pk)
+			local pl = pj * pg * math.pi * 2 + pk
+			local pm = ph * math.sin(math.pi * pj)
+			return oz + pa * pj + pd * (math.cos(pl) * pm) + pe * (math.sin(pl) * pm)
+		end
+		mo = mo + 1
+		local pn = {}
+		local po = {}
+		for pp = 1, 2 do
+			pn[pp] = {}
+			po[pp] = {}
+			local pq = (pp - 1) * math.pi
+			for pr = 0, pf do
+				local ps = Instance.new("Attachment")
+				ps.WorldPosition = pi(pr / pf, pq)
+				ps.Parent = hu.Terrain
+				table.insert(pn[pp], ps)
+			end
+			local pt = ColorSequence.new(im)
+			for pu = 1, pf do
+				local pv = na(pn[pp][pu], pn[pp][pu + 1], 1, pt, 0.05, io, 2)
+				pv.LightEmission = 0.9
+				table.insert(po[pp], pv)
+			end
+		end
+		local pw = math.abs(pb.X) < 0.9 and Vector3.new(1, 0, 0) or Vector3.new(0, 1, 0)
+		local px = pb:Cross(pw).Unit
+		local py = pb:Cross(px).Unit
+		for pz = 0, 5 do
+			local qa = pz * math.pi / 3
+			local qb = px * math.cos(qa) + py * math.sin(qa)
+			local qc = nj(oy, 0.12, il, 0.2)
+			local qd = oy + qb * 1.6 + pb * 0.4
+			hw:Create(qc, TweenInfo.new(0.28, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Position = qd, Transparency = 1 }):Play()
+			task.delay(0.3, function()
+				pcall(function()
+					qc:Destroy()
+				end)
+			end)
+		end
+		for qe = 1, 2 do
+			task.spawn(function()
+				task.wait((qe - 1) * 0.07)
+				local qf = nj(oz, 0.16, ik, 0.3)
+				hw:Create(qf, TweenInfo.new(0.22, Enum.EasingStyle.Linear), { Position = oy, Transparency = 0.85 }):Play()
+				task.wait(0.24)
+				pcall(function()
+					qf:Destroy()
+				end)
+			end)
+		end
+		local qg = false
+		local function qh()
+			if qg then
+				return
+			end
+			qg = true
+			mo = math.max(mo - 1, 0)
+			for qi = 1, 2 do
+				for qj, qk in ipairs(po[qi]) do
+					pcall(function()
+						qk:Destroy()
+					end)
+				end
+				for ql, qm in ipairs(pn[qi]) do
+					pcall(function()
+						qm:Destroy()
+					end)
+				end
+			end
+		end
+		task.spawn(function()
+			local qn = 0
+			local qo = os.clock()
+			local qp = qo
+			while not qg and os.clock() - qo < 2.5 do
+				local qq = os.clock()
+				local qr = qq - qp
+				qp = qq
+				qn = qn + math.pi * 2 * qr / 0.9
+				for qs = 1, 2 do
+					local qt = (qs - 1) * math.pi
+					for qu = 0, pf do
+						local qv = pn[qs][qu + 1]
+						if qv and qv.Parent then
+							qv.WorldPosition = pi(qu / pf, qt + qn)
+						end
+					end
+				end
+				task.wait(0.05)
+			end
+		end)
+		task.spawn(function()
+			task.wait(2)
+			local qw = 0.5
+			local qx = 0
+			while qx < qw do
+				local qy = task.wait()
+				qx = qx + qy
+				local qz = math.clamp(qx / qw, 0, 1)
+				for ra = 1, 2 do
+					for rb, rc in ipairs(po[ra]) do
+						if rc and rc.Parent then
+							rc.Transparency = NumberSequence.new(qz)
+						end
+					end
+				end
+			end
+			qh()
+		end)
+		task.delay(2.6, qh)
+		return qh
+	end
+
+	local function rd(re, rf)
+		local rg = hx.Character
+		if not rg then
+			return false
+		end
+		local rh = rg:FindFirstChildOfClass("Humanoid")
+		if not rh or rh.Health <= 0 then
+			return false
+		end
+		if not re.hum or re.hum.Health <= 0 then
+			return false
+		end
+		local ri = nil
+		local rj = nil
+		local rk = {}
+		local rl = lx()
+		if rl then
+			table.insert(rk, rl)
+		end
+		local rm = lt()
+		if rm then
+			table.insert(rk, rm)
+		end
+		for rn, ro in ipairs(rk) do
+			local rp = mh(re, ro)
+			if rp then
+				ri = rp
+				rj = ro
+				break
+			end
+		end
+		if not ri then
+			if ip.wall then
+				return false
+			end
+			ri = lq(re)
+			if not ri or not ri.Parent then
+				return false
+			end
+			rj = lx() or lt()
+			if not rj then
+				return false
+			end
+		end
+		local rq = ri.Position - rj
+		if rq.Magnitude < 1 then
+			return false
+		end
+		rq = rq.Unit
+		if ri == re.head then
+			iz = iz + 1
+		else
+			ja = ja + 1
+		end
+		if iz + ja > 60 then
+			iz = math.floor(iz * 0.7)
+			ja = math.floor(ja * 0.7)
+		end
+		ir[rf] = (ir[rf] or 0) + 1
+		if iq.g == rf then
+			iq.m = math.max(iq.m - 1, 0)
+		end
+		hz:FireServer(rj, rq, ir[rf], rf, hu:GetServerTimeNow(), ri, 1, rq, rj, false)
+		if ip.snd then
+			oq(ri.Position)
+		end
+		if ip.bm then
+			ow(ri.Position)
+		end
+		return true
+	end
+	local function rr(rs, rt)
+		local ru, rv, rw = pcall(function()
+			return rs:GetBoundingBox()
+		end)
+		if not ru or not rv then
+			return nil
+		end
+		local rx = rw * 0.5
+		local ry, rz, sa, sb = math.huge, math.huge, -math.huge, -math.huge
+		local sc = false
+		for sd = 0, 7 do
+			local se = (sd % 2 == 0) and -1 or 1
+			local sf = (math.floor(sd / 2) % 2 == 0) and -1 or 1
+			local sg = (math.floor(sd / 4) % 2 == 0) and -1 or 1
+			local sh, si = rt:WorldToViewportPoint(rv * Vector3.new(rx.X * se, rx.Y * sf, rx.Z * sg))
+			if si or sh.Z > 0 then
+				sc = true
+				ry = math.min(ry, sh.X)
+				rz = math.min(rz, sh.Y)
+				sa = math.max(sa, sh.X)
+				sb = math.max(sb, sh.Y)
+			end
+		end
+		if not sc then
+			return nil
+		end
+		return ry, rz, sa, sb
+	end
+
+	local function sj(sk)
+		local sl = hu.CurrentCamera
+		if not sk or not sl then
+			if jb then
+				jb.Visible = false
+			end
+			if jc then
+				jc.Visible = false
+			end
+			return
+		end
+		local sm, sn, so, sp = rr(sk.model, sl)
+		if not sm then
+			if jb then
+				jb.Visible = false
+			end
+			if jc then
+				jc.Visible = false
+			end
+			return
+		end
+		if jb then
+			jb.Size = Vector2.new(so - sm, sp - sn)
+			jb.Position = Vector2.new(sm, sn)
+			jb.Visible = true
+		end
+		if jc then
+			jc.Text = tostring(math.max(math.floor(sk.hum.Health + 0.5), 0))
+			jc.Position = Vector2.new((sm + so) * 0.5, sn - 17)
+			jc.Visible = true
+		end
+	end
+
+	local sq = hx:WaitForChild("PlayerGui")
+
+	local sr = Instance.new("ScreenGui")
+	sr.Name = "TF_AmmoView"
+	sr.ResetOnSpawn = false
+	sr.IgnoreGuiInset = true
+	sr.DisplayOrder = 998
+	sr.Parent = sq
+
+	local ss = Instance.new("Frame")
+	ss.Name = "Ammo"
+	ss.AnchorPoint = Vector2.new(0.5, 1)
+	ss.Position = UDim2.new(0.5, 0, 1, -96)
+	ss.Size = UDim2.fromOffset(118, 38)
+	ss.BackgroundColor3 = Color3.fromRGB(16, 16, 18)
+	ss.BackgroundTransparency = 0.15
+	ss.BorderSizePixel = 0
+	ss.Active = false
+	ss.Visible = false
+	ss.Parent = sr
+
+	local st = Instance.new("UICorner")
+	st.CornerRadius = UDim.new(0, 12)
+	st.Parent = ss
+
+	local su = Instance.new("UIStroke")
+	su.Color = Color3.fromRGB(58, 58, 64)
+	su.Thickness = 1
+	su.Parent = ss
+
+	local sv = Instance.new("TextLabel")
+	sv.Size = UDim2.fromScale(1, 1)
+	sv.BackgroundTransparency = 1
+	sv.Font = Enum.Font.GothamBold
+	sv.RichText = true
+	sv.TextSize = 13
+	sv.TextColor3 = Color3.fromRGB(235, 235, 240)
+	sv.Text = "0"
+	sv.Parent = ss
+
+	local function sw()
+		local sx = iq.m <= 0 and "#FF5A5A" or "#FFFFFF"
+		sv.Text = string.format('<font size="20" color="%s">%d</font><font size="12" color="#8A8A92">  /  %d</font>', sx, iq.m, iq.r)
+	end
+
+	local sy
+	local sz
+	local ta
+
+	sz = ia.OnClientEvent:Connect(function(tb)
+		if tb == true and it then
+			is[it.model] = os.clock() + ig
+		end
+	end)
+
+	ta = ib.OnClientEvent:Connect(function(tc, td, te)
+		if type(tc) ~= "string" or type(td) ~= "number" then
+			return
+		end
+		if iq.g ~= tc then
+			iv = false
+		end
+		iq.g = tc
+		iq.m = td
+		if type(te) == "number" then
+			iq.r = te
+		end
+		if td > 0 and os.clock() - iw > 0.3 then
+			iv = false
+		end
+	end)
+
+	sy = ht.RenderStepped:Connect(function()
+		local tf = ip.aim and not jp()
+		ss.Visible = tf
+		if not tf then
+			if it then
+				it = nil
+				sj(nil)
+			end
+			return
+		end
+		local tg = nil
+		for th, ti in ipairs(kt()) do
+			if (not ip.wall or kd(ti)) and (not ip.safe or km(ti)) then
+				tg = ti
+				break
+			end
+		end
+		it = tg
+		sj(tg)
+		local tj = ll()
+		local tk = lp()
+		if iv and (not tj or iq.g ~= tj or iq.m > 0 or os.clock() - iw > ij) then
+			iv = false
+		end
+		if tj and iq.g == tj and iq.m <= 0 and not iv then
+			iv = true
+			iw = os.clock()
+			iy = 0
+			ix = os.clock()
+		end
+		if iv and os.clock() >= ix and iy < 3 then
+			iy = iy + 1
+			ix = os.clock() + 3
+			ic:FireServer()
+		end
+		sw()
+		if tg and not iv and tj then
+			if (iq.g ~= tj or iq.m > 0) and os.clock() - iu >= tk then
+				if rd(tg, tj) then
+					iu = os.clock()
+				end
+			end
+		end
+	end)
+
+	l.m = function()
+		ip.aim = false
+		it = nil
+		if sy then
+			sy:Disconnect()
+			sy = nil
+		end
+		if sz then
+			sz:Disconnect()
+			sz = nil
+		end
+		if ta then
+			ta:Disconnect()
+			ta = nil
+		end
+		if jb then
+			pcall(function()
+				jb:Remove()
+			end)
+			jb = nil
+		end
+		if jc then
+			pcall(function()
+				jc:Remove()
+			end)
+			jc = nil
+		end
+		if sr then
+			sr:Destroy()
+			sr = nil
+		end
+	end
+end
+do
+	local tl = false
+	local tm = 30.0
+	local tn = 0
+	local to, tp, tq = nil, nil, false
+	local tr = false
+
+	local function ts()
+		if tq then
+			return
+		end
+		local tt = pcall(function()
+			to = getrawmetatable(game)
+			tp = to.__namecall
+			setreadonly(to, false)
+			to.__namecall = newcclosure(function(tu, ...)
+				if tr then
+					return tp(tu, ...)
+				end
+				if not tl then
+					return tp(tu, ...)
+				end
+				local tv = getnamecallmethod()
+				if tv ~= "FireServer" then
+					return tp(tu, ...)
+				end
+
+				local tw = false
+				pcall(function()
+					if tu.Name == "Look" and tu.Parent and tu.Parent.Name == "TacticalFpNet" then
+						tw = true
+					end
+				end)
+				if not tw then
+					return tp(tu, ...)
+				end
+
+				local tx = select("#", ...)
+				local ty = { ... }
+				tn = (math.random() - 0.5) * tm
+				local tz = {}
+				for ua = 1, tx do
+					if type(ty[ua]) == "number" then
+						tz[ua] = ty[ua] + (math.random() - 0.5) * tm
+					else
+						tz[ua] = ty[ua]
+					end
+				end
+				tr = true
+				pcall(function()
+					tu:FireServer(unpack(tz, 1, tx))
+				end)
+				tr = false
+				return
+			end)
+			setreadonly(to, true)
+		end)
+		tq = tt
+	end
+
+	local function ub()
+		if not tq then
+			return
+		end
+		tq = false
+		if to and tp then
+			pcall(function()
+				setreadonly(to, false)
+				to.__namecall = tp
+				setreadonly(to, true)
+			end)
+		end
+		to, tp = nil, nil
+	end
+
+	l.e = function()
+		return tn
+	end
+	l.d = function(uc)
+		tl = uc and true or false
+		if tl then
+			ts()
+		else
+			ub()
+			tn = 0
+		end
+	end
+	l.q = ub
+end
+do
+	local ua
+
+	local function ub()
+		local uc = h.Character
+		local ud = uc and uc:FindFirstChild("HumanoidRootPart")
+		local ue = g.CurrentCamera
+		if not ud or not ue then
+			return
+		end
+		local uf = 0
+		if l.e then
+			local ug = l.e()
+			if type(ug) == "number" then
+				uf = ug
+			end
+		end
+		if uf == 0 then
+			uf = math.sin(os.clock() * 6) * 25
+		end
+		uf = math.clamp(uf, -35, 35)
+		local uh = ue.CFrame.LookVector
+		ud.CFrame = CFrame.new(ud.Position) * CFrame.Angles(0, math.atan2(-uh.X, -uh.Z) + math.rad(uf), 0)
+	end
+
+	local function ui()
+		if ua then
+			ua:Disconnect()
+			ua = nil
+		end
+		local uj = h.Character
+		local uk = uj and uj:FindFirstChild("HumanoidRootPart")
+		local ul = g.CurrentCamera
+		if uk and ul then
+			local um = ul.CFrame.LookVector
+			uk.CFrame = CFrame.new(uk.Position) * CFrame.Angles(0, math.atan2(-um.X, -um.Z), 0)
+		end
+	end
+
+	l.f = function(un)
+		if un then
+			if not ua then
+				ua = b.RenderStepped:Connect(ub)
+			end
+		else
+			ui()
+		end
+	end
+end
+
+
+do
+	local vv = "ROCAM_ESP"
+	local vw = 0.2
+	local vx = false
+	local vy
+	local vz = 0
+	local wa = {}
+
+	local function wb()
+		local wc = h:GetAttribute("TF_Team")
+		if wc ~= nil then
+			return tostring(wc)
+		end
+		if h.Team then
+			return h.Team.Name
+		end
+		return nil
+	end
+
+	local function wd(we)
+		local wf = a:GetPlayerFromCharacter(we)
+		if wf then
+			local wg = wf:GetAttribute("TF_Team")
+			if wg ~= nil then
+				return tostring(wg)
+			end
+			if wf.Team then
+				return wf.Team.Name
+			end
+			return nil
+		end
+		local wh = we:GetAttribute("TF_Team")
+		if wh ~= nil then
+			return tostring(wh)
+		end
+		return nil
+	end
+
+	local function wi(wj)
+		if wj:GetAttribute("TF_Ragdoll") == true then
+			return false
+		end
+		if f:HasTag(wj, "TF_Corpse") then
+			return false
+		end
+		local wk = wj:FindFirstChildOfClass("Humanoid")
+		if wk and (wk.Health <= 0 or wk:GetState() == Enum.HumanoidStateType.Dead) then
+			return false
+		end
+		return true
+	end
+
+	local function wl(wm)
+		local wn = a:GetPlayerFromCharacter(wm)
+		if not wn then
+			return "npc"
+		end
+		if wn == h then
+			return nil
+		end
+		local wo = wb()
+		local wp = wd(wm)
+		if wo and wp and wo == wp then
+			return "friendly"
+		end
+		return "enemy"
+	end
+
+	local function wq(wr)
+		if wr == "enemy" then
+			return Color3.fromRGB(255, 45, 45)
+		end
+		if wr == "friendly" then
+			return Color3.fromRGB(60, 255, 120)
+		end
+		return Color3.fromRGB(255, 255, 255)
+	end
+
+	local function ws(wt, wu)
+		local wv = wa[wt]
+		local ww = wq(wu)
+		if wv and wv.hl and wv.hl.Parent == wt and wv.hl:GetAttribute(vv) then
+			if wv.kind ~= wu then
+				wv.hl.FillColor = ww
+				wv.hl.OutlineColor = ww
+				wv.kind = wu
+			end
+			for wx, wy in ipairs(wt:GetChildren()) do
+				if wy:IsA("Highlight") and wy ~= wv.hl then
+					wy:Destroy()
+				end
+			end
+			return
+		end
+		if wv and wv.hl then
+			pcall(function()
+				wv.hl:Destroy()
+			end)
+		end
+		for wz, xa in ipairs(wt:GetChildren()) do
+			if xa:IsA("Highlight") then
+				xa:Destroy()
+			end
+		end
+		local xb = Instance.new("Highlight")
+		xb.Name = vv
+		xb:SetAttribute(vv, true)
+		xb.FillColor = ww
+		xb.OutlineColor = ww
+		xb.FillTransparency = 0.5
+		xb.OutlineTransparency = 0.15
+		xb.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
+		xb.Parent = wt
+		wa[wt] = { hl = xb, kind = wu }
+	end
+
+	local function xc()
+		local xd = {}
+		local xe = {}
+
+		local function xf(xg, xh)
+			if not xg or not xg:IsA("Model") or xg == h.Character or xd[xg] or not xg.Parent then
+				return
+			end
+			if string.sub(xg.Name, -7) == "_TFView" then
+				return
+			end
+			if not wi(xg) then
+				return
+			end
+			xd[xg] = true
+			xe[#xe + 1] = { model = xg, kind = xh }
+		end
+
+		for xi, xj in ipairs(a:GetPlayers()) do
+			local xk = xj.Character
+			if xk then
+				local xl = wl(xk)
+				if xl then
+					xf(xk, xl)
+				end
+			end
+		end
+		for xm, xn in ipairs(f:GetTagged("TF_BotRig")) do
+			if typeof(xn) == "Instance" and xn:IsA("Model") then
+				xf(xn, "npc")
+			end
+		end
+		for xo, xp in ipairs(f:GetTagged("ZombieHit")) do
+			if typeof(xp) == "Instance" and xp:IsA("BasePart") then
+				xf(xp:GetFirstAncestorOfClass("Model"), "npc")
+			end
+		end
+		local xq = g:FindFirstChild("Targets")
+		if xq then
+			for xr, xs in ipairs(xq:GetChildren()) do
+				if xs:IsA("Model") then
+					xf(xs, "npc")
+				end
+			end
+		end
+		for xt, xu in ipairs(g:GetChildren()) do
+			if xu:IsA("Model") and xu ~= h.Character and not a:GetPlayerFromCharacter(xu) then
+				if xu:FindFirstChildOfClass("Humanoid") then
+					xf(xu, "npc")
+				end
+			end
+		end
+
+		for xv = 1, #xe do
+			ws(xe[xv].model, xe[xv].kind)
+		end
+		for xw, xx in pairs(wa) do
+			if not xd[xw] then
+				if xx.hl then
+					pcall(function()
+						xx.hl:Destroy()
+					end)
+				end
+				wa[xw] = nil
+			end
+		end
+	end
+
+	local function xy(xz)
+		xz = xz and true or false
+		if xz == vx then
+			return
+		end
+		vx = xz
+		if xz then
+			if not vy then
+				vy = b.Heartbeat:Connect(function(ya)
+					vz = vz + ya
+					if vz < vw then
+						return
+					end
+					vz = 0
+					xc()
+				end)
+			end
+			vz = 0
+			xc()
+		else
+			if vy then
+				vy:Disconnect()
+				vy = nil
+			end
+			for yb, yc in pairs(wa) do
+				if yc.hl then
+					pcall(function()
+						yc.hl:Destroy()
+					end)
+				end
+				wa[yb] = nil
+			end
+		end
+	end
+
+	l.n = xy
+end
+l.o = function()
+	if l.p then
+		return
+	end
+	l.p = true
+	pcall(l.a, false)
+	pcall(l.b, false)
+	pcall(l.c, false)
+	pcall(l.d, false)
+	pcall(l.f, false)
+	pcall(l.g, false)
+	pcall(l.k)
+	pcall(l.m)
+	pcall(l.n, false)
+end
+
+if not game:IsLoaded() then
+	game.Loaded:Wait()
+end
+
+local yd = "rocam"
+local ye = "idk"
+
+local yf = loadstring(game:HttpGet("https://raw.githubusercontent.com/gamesaizicin/-ui/refs/heads/main/2"))()
+yf:SetDefaultTheme("Rose")
+
+local yg = yf:CreateWindow({
+	Name = yd,
+	LoadingSubtitle = ye,
+	ToggleUIKeybind = "RightControl",
+	ConfigurationSaving = {
+		Enabled = true,
+		FolderName = "rocam",
+		FileName = "rocam",
+	},
+	ToggleButton = { Platform = "Mobile" },
+	Home = {
+		Title = "rocam",
+		Tier = ye,
+		Stats = { "Players", "Session", "FPS", "Ping" },
+	},
+})
+
+local yh = yg:CreateTab({ Name = "主要", Icon = "house" })
+local yi = yg:CreateTab({ Name = "设置", Icon = "settings" })
+local zc = yh:AddLeftGroupbox({ Name = "本地修改", Icon = "user" })
+zc:CreateToggle({
+	Name = "移速",
+	CurrentValue = false,
+	Flag = "local_tpwalk",
+	Callback = function(zd)
+		l.g(zd)
+	end,
+})
+zc:CreateSlider({
+	Name = "移速调整",
+	Range = { 0, 100 },
+	Increment = 1,
+	CurrentValue = 22,
+	Flag = "local_tpwalk_speed",
+	Callback = function(ze)
+		l.h(ze)
+	end,
+})
+local zf = yh:AddRightGroupbox({ Name = "透视", Icon = "eye" })
+zf:CreateToggle({
+	Name = "透视",
+	CurrentValue = true,
+	Flag = "esp_enabled",
+	Callback = function(zg)
+		l.n(zg)
+	end,
+})
+l.n(true)
+local yj = yh:AddLeftGroupbox({ Name = "暴力", Icon = "hand-fist" })
+yj:CreateToggle({
+	Name = "Ragebot",
+	CurrentValue = false,
+	Flag = "rage_enabled",
+	Callback = function(yk)
+		l.l.aim = yk
+	end,
+})
+yj:CreateToggle({
+	Name = "墙体检测",
+	CurrentValue = true,
+	Flag = "rage_wall",
+	Callback = function(yl)
+		l.l.wall = yl
+	end,
+})
+yj:CreateToggle({
+	Name = "团队检测",
+	CurrentValue = true,
+	Flag = "rage_team",
+	Callback = function(ym)
+		l.l.team = ym
+	end,
+})
+yj:CreateToggle({
+	Name = "安全模式",
+	CurrentValue = true,
+	Flag = "rage_safe",
+	Callback = function(yn)
+		l.l.safe = yn
+	end,
+})
+yj:CreateToggle({
+	Name = "ragebot打击音效",
+	CurrentValue = true,
+	Flag = "rage_snd",
+	Callback = function(yo)
+		l.l.snd = yo
+	end,
+})
+yj:CreateToggle({
+	Name = "ragebot可视化弹道",
+	CurrentValue = true,
+	Flag = "rage_bm",
+	Callback = function(yp)
+		l.l.bm = yp
+	end,
+})
+
+local yq = yh:AddRightGroupbox({ Name = "子追", Icon = "target" })
+yq:CreateToggle({
+	Name = "子追",
+	CurrentValue = false,
+	Flag = "aim_enabled",
+	Callback = function(yr)
+		l.i.Enabled = yr
+	end,
+})
+yq:CreateToggle({
+	Name = "墙体检测",
+	CurrentValue = true,
+	Flag = "aim_wall",
+	Callback = function(ys)
+		l.i.WallCheck = ys
+	end,
+})
+yq:CreateToggle({
+	Name = "团队检测",
+	CurrentValue = true,
+	Flag = "aim_team",
+	Callback = function(yt)
+		l.i.TeamCheck = yt
+	end,
+})
+yq:CreateSlider({
+	Name = "fov大小",
+	Range = { 10, 300 },
+	Increment = 1,
+	CurrentValue = 200,
+	Flag = "aim_fov",
+	Callback = function(yu)
+		l.i.FOVRadius = yu
+	end,
+})
+yq:CreateSlider({
+	Name = "子追命中率",
+	Range = { 0, 100 },
+	Increment = 1,
+	CurrentValue = 100,
+	Flag = "aim_hit",
+	Callback = function(yv)
+		l.i.HitChance = yv
+	end,
+})
+yq:CreateDropdown({
+	Name = "目标部位",
+	Options = l.j,
+	CurrentOption = "Head",
+	AllowNone = false,
+	Flag = "aim_part",
+	Callback = function(yw)
+		l.i.TargetPart = yw
+	end,
+})
+
+local yx = yh:AddLeftGroupbox({ Name = "其他", Icon = "sliders-horizontal" })
+yx:CreateToggle({
+	Name = "第三人称",
+	CurrentValue = false,
+	Flag = "other_tp",
+	Callback = function(yy)
+		l.a(yy)
+	end,
+})
+yx:CreateToggle({
+	Name = "武器3d头顶展示",
+	CurrentValue = false,
+	Flag = "other_orbit",
+	Callback = function(yz)
+		l.b(yz)
+	end,
+})
+yx:CreateToggle({
+	Name = "防瞄准",
+	CurrentValue = false,
+	Flag = "other_anti",
+	Callback = function(za)
+		l.d(za)
+		l.f(za)
+	end,
+})
+yx:CreateToggle({
+	Name = "旋转",
+	CurrentValue = false,
+	Flag = "other_spin",
+	Callback = function(zb)
+		l.c(zb)
+	end,
+})
+local zh = yi:AddLeftGroupbox({ Name = "Menu", Icon = "monitor" })
+zh:CreateKeybind({
+	Name = "打开ui",
+	CurrentKeybind = "RightControl",
+	Flag = "toggle_ui",
+	Callback = function() end,
+	OnChanged = function(zi)
+		yg:SetKeybind(zi)
+	end,
+})
+zh:CreateButton({
+	Name = "删除ui",
+	Icon = "power",
+	Callback = function()
+		l.o()
+		yg:Destroy()
+	end,
+})
+yi:CreateConfigManager({ Name = "配置", Side = "Left" })
+yi:CreateThemeManager({ Name = "主题", Side = "Right" })
