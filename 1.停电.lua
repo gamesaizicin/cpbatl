@@ -2023,11 +2023,14 @@ local UserInputService = game:GetService("UserInputService")
 
 local running = false
 local sessionId = 0
+local bindId = 0
 local connections = {}
+local sessionConnections = {}
 local disabled = {}
 local handledButtons = {}
 local currentTable = nil
 local lootEvent = nil
+local boundMainGui = nil
 
 local function sourceOf(func)
 	local ok, source = pcall(debug.info, func, "s")
@@ -2155,13 +2158,7 @@ local function setupItemButton(button)
 	end))
 end
 
-local function stop()
-	sessionId += 1
-	if not running then
-		return
-	end
-	running = false
-
+local function clearGuiState()
 	for _, connection in ipairs(connections) do
 		pcall(function()
 			connection:Disconnect()
@@ -2177,6 +2174,25 @@ local function stop()
 	table.clear(disabled)
 	table.clear(handledButtons)
 	currentTable = nil
+	boundMainGui = nil
+end
+
+local function stop()
+	sessionId += 1
+	bindId += 1
+	if not running then
+		return
+	end
+	running = false
+
+	for _, connection in ipairs(sessionConnections) do
+		pcall(function()
+			connection:Disconnect()
+		end)
+	end
+	table.clear(sessionConnections)
+
+	clearGuiState()
 	lootEvent = nil
 end
 
@@ -2225,51 +2241,96 @@ local function start()
 			return
 		end
 
-		local mainGui = playerGui:WaitForChild("MainGui", 30)
-		if not active() or not mainGui then
-			if currentSession == sessionId then
-				running = false
+		local function bindGui(targetGui)
+			if not active() then
+				return
 			end
-			return
+
+			local existing = targetGui or playerGui:FindFirstChild("MainGui")
+			if existing and existing == boundMainGui and existing:IsDescendantOf(playerGui) then
+				return
+			end
+
+			bindId += 1
+			local currentBind = bindId
+
+			local function bindActive()
+				return active() and currentBind == bindId
+			end
+
+			clearGuiState()
+
+			local mainGui = existing or playerGui:WaitForChild("MainGui", 30)
+			if not bindActive() or not mainGui then
+				return
+			end
+
+			boundMainGui = mainGui
+
+			table.insert(connections, mainGui.AncestryChanged:Connect(function()
+				if bindActive() and not mainGui:IsDescendantOf(playerGui) then
+					clearGuiState()
+					task.spawn(bindGui)
+				end
+			end))
+
+			local lootFrame = mainGui:WaitForChild("LootFrame", 30)
+			if not bindActive() or not lootFrame then
+				return
+			end
+
+			local itemsFrame = lootFrame:WaitForChild("Items", 10)
+			if not bindActive() or not itemsFrame then
+				return
+			end
+
+			local list = itemsFrame:WaitForChild("List", 10)
+			if not bindActive() or not list then
+				return
+			end
+
+			for _, child in ipairs(list:GetChildren()) do
+				if child:IsA("GuiButton") then
+					setupItemButton(child)
+				end
+			end
+
+			table.insert(connections, list.ChildAdded:Connect(function(child)
+				if bindActive() and child:IsA("GuiButton") then
+					setupItemButton(child)
+				end
+			end))
+
+			local currencyFrame = lootFrame:WaitForChild("Currency", 10)
+			if not bindActive() then
+				return
+			end
+			if currencyFrame then
+				local cashTake = currencyFrame:FindFirstChild("Cash")
+				cashTake = cashTake and cashTake:FindFirstChild("Take")
+				if cashTake and cashTake:IsA("GuiButton") then
+					disableGameHandlers(cashTake.MouseButton1Click)
+					table.insert(connections, cashTake.MouseButton1Click:Connect(function()
+						if bindActive() then
+							takeCurrency("Cash")
+						end
+					end))
+				end
+
+				local valuablesTake = currencyFrame:FindFirstChild("Valuables")
+				valuablesTake = valuablesTake and valuablesTake:FindFirstChild("Take")
+				if valuablesTake and valuablesTake:IsA("GuiButton") then
+					disableGameHandlers(valuablesTake.MouseButton1Click)
+					table.insert(connections, valuablesTake.MouseButton1Click:Connect(function()
+						if bindActive() then
+							takeCurrency("Valuables")
+						end
+					end))
+				end
+			end
 		end
 
-		local lootFrame = mainGui:WaitForChild("LootFrame", 30)
-		if not active() or not lootFrame then
-			if currentSession == sessionId then
-				running = false
-			end
-			return
-		end
-
-		local itemsFrame = lootFrame:WaitForChild("Items", 10)
-		if not active() or not itemsFrame then
-			if currentSession == sessionId then
-				running = false
-			end
-			return
-		end
-
-		local list = itemsFrame:WaitForChild("List", 10)
-		if not active() or not list then
-			if currentSession == sessionId then
-				running = false
-			end
-			return
-		end
-
-		for _, child in ipairs(list:GetChildren()) do
-			if child:IsA("GuiButton") then
-				setupItemButton(child)
-			end
-		end
-
-		table.insert(connections, list.ChildAdded:Connect(function(child)
-			if active() and child:IsA("GuiButton") then
-				setupItemButton(child)
-			end
-		end))
-
-		table.insert(connections, lootEvent.OnClientEvent:Connect(function(lootTable)
+		table.insert(sessionConnections, lootEvent.OnClientEvent:Connect(function(lootTable)
 			if not active() then
 				return
 			end
@@ -2278,33 +2339,21 @@ local function start()
 			end
 		end))
 
-		local currencyFrame = lootFrame:WaitForChild("Currency", 10)
-		if not active() then
-			return
-		end
-		if currencyFrame then
-			local cashTake = currencyFrame:FindFirstChild("Cash")
-			cashTake = cashTake and cashTake:FindFirstChild("Take")
-			if cashTake and cashTake:IsA("GuiButton") then
-				disableGameHandlers(cashTake.MouseButton1Click)
-				table.insert(connections, cashTake.MouseButton1Click:Connect(function()
-					if active() then
-						takeCurrency("Cash")
-					end
-				end))
+		table.insert(sessionConnections, playerGui.ChildAdded:Connect(function(child)
+			if active() and child.Name == "MainGui" then
+				task.spawn(bindGui, child)
 			end
+		end))
 
-			local valuablesTake = currencyFrame:FindFirstChild("Valuables")
-			valuablesTake = valuablesTake and valuablesTake:FindFirstChild("Take")
-			if valuablesTake and valuablesTake:IsA("GuiButton") then
-				disableGameHandlers(valuablesTake.MouseButton1Click)
-				table.insert(connections, valuablesTake.MouseButton1Click:Connect(function()
-					if active() then
-						takeCurrency("Valuables")
-					end
-				end))
+		table.insert(sessionConnections, L.lplr.CharacterAdded:Connect(function()
+			if not active() then
+				return
 			end
-		end
+			currentTable = nil
+			task.spawn(bindGui)
+		end))
+
+		bindGui()
 	end)
 end
 
@@ -2320,6 +2369,7 @@ L.lgrp:CreateToggle({
 		end
 	end
 })
+
 
 L.lgrp:CreateToggle({
     Name = "穿墙",
