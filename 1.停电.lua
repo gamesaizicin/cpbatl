@@ -1931,17 +1931,9 @@ local player = L.lplr
 local lootEvents = ReplicatedStorage:WaitForChild("Events", 20):WaitForChild("Loot", 20)
 local resultRemote = lootEvents:WaitForChild("MinigameResult", 20)
 
-local playerGui = player:WaitForChild("PlayerGui", 20)
-local handler = playerGui:WaitForChild("Minigames", 20):WaitForChild("MinigameHandler", 20)
-local module = require(handler:WaitForChild("Minigames", 20))
-
-local originals = {
-    Lockpick = module.Lockpick,
-    SafeUnlock = module.SafeUnlock,
-}
-
 local enabled = false
 local lastFire = 0
+local hookedRefs = setmetatable({}, { __mode = "k" })
 
 local function pickTarget(...)
     for i = 1, select("#", ...) do
@@ -1968,31 +1960,55 @@ local function solve(obj)
     return ok
 end
 
-module.Lockpick = function(...)
-    if enabled then
-        local obj = pickTarget(...)
-        if obj and solve(obj) then
-            return true
+local function wrapMethod(mod, key)
+    local fn = mod[key]
+    if type(fn) ~= "function" or hookedRefs[fn] then
+        return
+    end
+    local wrapped = function(...)
+        if enabled then
+            local obj = pickTarget(...)
+            if obj and solve(obj) then
+                return true
+            end
         end
+        return fn(...)
     end
-    if originals.Lockpick then
-        return originals.Lockpick(...)
-    end
-    return false
+    hookedRefs[wrapped] = true
+    mod[key] = wrapped
 end
 
-module.SafeUnlock = function(...)
-    if enabled then
-        local obj = pickTarget(...)
-        if obj and solve(obj) then
-            return true
+local function bindMinigames()
+    task.spawn(function()
+        local pg = player:WaitForChild("PlayerGui", 20)
+        if not pg then
+            return
         end
-    end
-    if originals.SafeUnlock then
-        return originals.SafeUnlock(...)
-    end
-    return false
+        local mgGui = pg:WaitForChild("Minigames", 20)
+        if not mgGui then
+            return
+        end
+        local handler = mgGui:WaitForChild("MinigameHandler", 20)
+        if not handler then
+            return
+        end
+        local modObj = handler:WaitForChild("Minigames", 20)
+        if not modObj then
+            return
+        end
+        local ok, mod = pcall(require, modObj)
+        if ok and type(mod) == "table" then
+            wrapMethod(mod, "Lockpick")
+            wrapMethod(mod, "SafeUnlock")
+        end
+    end)
 end
+
+bindMinigames()
+
+player.CharacterAdded:Connect(function()
+    bindMinigames()
+end)
 
 L.lgrp:CreateToggle({
     Name = "自动撬锁",
@@ -2002,9 +2018,11 @@ L.lgrp:CreateToggle({
         enabled = state
     end
 })
+
 local UserInputService = game:GetService("UserInputService")
 
 local running = false
+local sessionId = 0
 local connections = {}
 local disabled = {}
 local handledButtons = {}
@@ -2036,17 +2054,25 @@ local function disableGameHandlers(signal)
 	end
 end
 
+local function isValidTable(tbl, itemName)
+	if not tbl or not tbl.Parent then
+		return false
+	end
+	if itemName then
+		return tbl:FindFirstChild(itemName) ~= nil
+	end
+	return true
+end
+
 local function findTable(name)
-	if currentTable and currentTable.Parent then
-		if not name or currentTable:FindFirstChild(name) then
-			return currentTable
-		end
+	if isValidTable(currentTable, name) then
+		return currentTable
 	end
 
 	local character = L.lplr.Character
 	local root = character and character:FindFirstChild("HumanoidRootPart")
 	local best = nil
-	local bestDistance = nil
+	local bestDistance = math.huge
 
 	for _, instance in ipairs(L.wsp:GetDescendants()) do
 		if instance:IsA("Folder") and instance.Name == "LootTable" and instance.Parent then
@@ -2056,7 +2082,7 @@ local function findTable(name)
 				if root and part:IsA("BasePart") then
 					distance = (root.Position - part.Position).Magnitude
 				end
-				if not best or (bestDistance and distance < bestDistance) then
+				if distance < bestDistance then
 					best = instance
 					bestDistance = distance
 				end
@@ -2064,6 +2090,9 @@ local function findTable(name)
 		end
 	end
 
+	if best then
+		currentTable = best
+	end
 	return best
 end
 
@@ -2127,6 +2156,7 @@ local function setupItemButton(button)
 end
 
 local function stop()
+	sessionId += 1
 	if not running then
 		return
 	end
@@ -2152,126 +2182,130 @@ end
 
 local function start()
 	if running then
-		return
+		stop()
 	end
 	running = true
+	sessionId += 1
+	local currentSession = sessionId
 
-	local events = L.rps:WaitForChild("Events", 20)
-	if not running then
-		return
-	end
-	if not events then
-		running = false
-		return
-	end
-
-	local lootFolder = events:WaitForChild("Loot", 20)
-	if not running then
-		return
-	end
-	if not lootFolder then
-		running = false
-		return
-	end
-
-	lootEvent = lootFolder:WaitForChild("LootObject", 20)
-	if not running then
-		return
-	end
-	if not lootEvent then
-		running = false
-		return
-	end
-
-	local playerGui = L.lplr:WaitForChild("PlayerGui")
-	if not running then
-		return
-	end
-
-	local mainGui = playerGui:WaitForChild("MainGui", 30)
-	if not running then
-		return
-	end
-	if not mainGui then
-		running = false
-		return
-	end
-
-	local lootFrame = mainGui:WaitForChild("LootFrame", 30)
-	if not running then
-		return
-	end
-	if not lootFrame then
-		running = false
-		return
-	end
-
-	local itemsFrame = lootFrame:WaitForChild("Items", 10)
-	if not running then
-		return
-	end
-	if not itemsFrame then
-		running = false
-		return
-	end
-
-	local list = itemsFrame:WaitForChild("List", 10)
-	if not running then
-		return
-	end
-	if not list then
-		running = false
-		return
-	end
-
-	for _, child in ipairs(list:GetChildren()) do
-		if child:IsA("GuiButton") then
-			setupItemButton(child)
+	task.spawn(function()
+		local function active()
+			return running and currentSession == sessionId
 		end
-	end
 
-	table.insert(connections, list.ChildAdded:Connect(function(child)
-		if running and child:IsA("GuiButton") then
-			setupItemButton(child)
-		end
-	end))
-
-	table.insert(connections, lootEvent.OnClientEvent:Connect(function(lootTable)
-		if not running then
+		local events = L.rps:WaitForChild("Events", 20)
+		if not active() or not events then
+			if currentSession == sessionId then
+				running = false
+			end
 			return
 		end
-		if typeof(lootTable) == "Instance" and lootTable:IsA("Folder") then
-			currentTable = lootTable
-		end
-	end))
 
-	local currencyFrame = lootFrame:WaitForChild("Currency", 10)
-	if not running then
-		return
-	end
-	if currencyFrame then
-		local cashTake = currencyFrame:FindFirstChild("Cash")
-		cashTake = cashTake and cashTake:FindFirstChild("Take")
-		if cashTake and cashTake:IsA("GuiButton") then
-			disableGameHandlers(cashTake.MouseButton1Click)
-			table.insert(connections, cashTake.MouseButton1Click:Connect(function()
-				if running then
-					takeCurrency("Cash")
-				end
-			end))
+		local lootFolder = events:WaitForChild("Loot", 20)
+		if not active() or not lootFolder then
+			if currentSession == sessionId then
+				running = false
+			end
+			return
 		end
 
-		local valuablesTake = currencyFrame:FindFirstChild("Valuables")
-		valuablesTake = valuablesTake and valuablesTake:FindFirstChild("Take")
-		if valuablesTake and valuablesTake:IsA("GuiButton") then
-			disableGameHandlers(valuablesTake.MouseButton1Click)
-			table.insert(connections, valuablesTake.MouseButton1Click:Connect(function()
-				if running then
-					takeCurrency("Valuables")
-				end
-			end))
+		lootEvent = lootFolder:WaitForChild("LootObject", 20)
+		if not active() or not lootEvent then
+			if currentSession == sessionId then
+				running = false
+			end
+			return
 		end
-	end
+
+		local playerGui = L.lplr:WaitForChild("PlayerGui", 20)
+		if not active() or not playerGui then
+			if currentSession == sessionId then
+				running = false
+			end
+			return
+		end
+
+		local mainGui = playerGui:WaitForChild("MainGui", 30)
+		if not active() or not mainGui then
+			if currentSession == sessionId then
+				running = false
+			end
+			return
+		end
+
+		local lootFrame = mainGui:WaitForChild("LootFrame", 30)
+		if not active() or not lootFrame then
+			if currentSession == sessionId then
+				running = false
+			end
+			return
+		end
+
+		local itemsFrame = lootFrame:WaitForChild("Items", 10)
+		if not active() or not itemsFrame then
+			if currentSession == sessionId then
+				running = false
+			end
+			return
+		end
+
+		local list = itemsFrame:WaitForChild("List", 10)
+		if not active() or not list then
+			if currentSession == sessionId then
+				running = false
+			end
+			return
+		end
+
+		for _, child in ipairs(list:GetChildren()) do
+			if child:IsA("GuiButton") then
+				setupItemButton(child)
+			end
+		end
+
+		table.insert(connections, list.ChildAdded:Connect(function(child)
+			if active() and child:IsA("GuiButton") then
+				setupItemButton(child)
+			end
+		end))
+
+		table.insert(connections, lootEvent.OnClientEvent:Connect(function(lootTable)
+			if not active() then
+				return
+			end
+			if typeof(lootTable) == "Instance" and lootTable:IsA("Folder") then
+				currentTable = lootTable
+			end
+		end))
+
+		local currencyFrame = lootFrame:WaitForChild("Currency", 10)
+		if not active() then
+			return
+		end
+		if currencyFrame then
+			local cashTake = currencyFrame:FindFirstChild("Cash")
+			cashTake = cashTake and cashTake:FindFirstChild("Take")
+			if cashTake and cashTake:IsA("GuiButton") then
+				disableGameHandlers(cashTake.MouseButton1Click)
+				table.insert(connections, cashTake.MouseButton1Click:Connect(function()
+					if active() then
+						takeCurrency("Cash")
+					end
+				end))
+			end
+
+			local valuablesTake = currencyFrame:FindFirstChild("Valuables")
+			valuablesTake = valuablesTake and valuablesTake:FindFirstChild("Take")
+			if valuablesTake and valuablesTake:IsA("GuiButton") then
+				disableGameHandlers(valuablesTake.MouseButton1Click)
+				table.insert(connections, valuablesTake.MouseButton1Click:Connect(function()
+					if active() then
+						takeCurrency("Valuables")
+					end
+				end))
+			end
+		end
+	end)
 end
 
 L.lgrp:CreateToggle({
@@ -2286,6 +2320,7 @@ L.lgrp:CreateToggle({
 		end
 	end
 })
+
 L.lgrp:CreateToggle({
     Name = "穿墙",
     CurrentValue = false,
