@@ -766,6 +766,7 @@ a.jb.gotovenue = function(area, now)
     a.jb.tpphototarget(ch, pos, now)
 end
 
+
 a.jb.wstate = nil
 
 a.jb.winit = function()
@@ -777,10 +778,41 @@ a.jb.winit = function()
             fullat = 0,
             pruneat = 0,
             fired = {},
+            holding = {},
             lastfire = 0,
+            active = nil,
+            activeat = 0,
         }
     end
     return a.jb.wstate
+end
+
+a.jb.wkeys = function(area, shiftid)
+    local keys = {}
+    local function add(s)
+        local k = a.jb.norm(s)
+        if k ~= "" then
+            keys[k] = true
+        end
+    end
+    add(area)
+    if type(shiftid) == "string" then
+        local venue = string.match(shiftid, "^(.-)_%d+$")
+        if venue then
+            add(venue)
+            if a.jb.venue[venue] then
+                add(a.jb.venue[venue])
+            end
+        end
+    end
+    local na = a.jb.norm(area)
+    for k, v in pairs(a.jb.venue) do
+        if a.jb.norm(v) == na or a.jb.norm(k) == na then
+            add(k)
+            add(v)
+        end
+    end
+    return keys
 end
 
 a.jb.wpos = function(prompt)
@@ -811,61 +843,129 @@ a.jb.wpos = function(prompt)
     if ok2 and typeof(ad) == "Instance" then
         return a.jb.aimpos(ad)
     end
+    local anc = prompt:FindFirstAncestorWhichIsA("BasePart")
+    if anc then
+        return anc.Position
+    end
+    if part then
+        return a.jb.aimpos(part)
+    end
     return nil
 end
 
 a.jb.wui = { "scan", "take order", "make drink" }
+a.jb.wskip = { "locker", "uniform", "outfit", "clock in", "clock out", "quit shift", "buy", "purchase", "sit", "sleep", "door" }
+a.jb.wtaskkw = {
+    "restock", "mop", "put back", "take out", "lift", "heat",
+    "clear", "wash", "pick", "basket", "fry", "take", "check",
+    "clean", "wipe", "stock", "trash", "garbage", "dish", "spill", "sweep",
+}
 
-a.jb.wprio = function(p)
+a.jb.wprio = function(p, strict)
     local act = string.lower(tostring(p.ActionText))
+    local obj = ""
+    pcall(function()
+        obj = string.lower(tostring(p.ObjectText))
+    end)
+    local text = act .. " " .. obj
     for _, k in ipairs(a.jb.wui) do
         if string.find(act, k, 1, true) then
             return nil
         end
     end
-    if string.find(act, "restock", 1, true) then
+    for _, k in ipairs(a.jb.wskip) do
+        if string.find(text, k, 1, true) then
+            return nil
+        end
+    end
+    if string.find(text, "restock", 1, true) or string.find(text, "stock", 1, true) then
         return 1
     end
-    if string.find(act, "mop", 1, true) then
+    if string.find(text, "mop", 1, true) or string.find(text, "spill", 1, true) or string.find(text, "sweep", 1, true) then
         return 2
     end
-    if string.find(act, "put back", 1, true) then
+    if string.find(text, "put back", 1, true) then
         return 3
     end
-    if string.find(act, "take out", 1, true) then
+    if string.find(text, "take out", 1, true) or string.find(text, "trash", 1, true) or string.find(text, "garbage", 1, true) then
         return 4
     end
-    if string.find(act, "lift", 1, true) then
+    if string.find(text, "lift", 1, true) then
         return 4
     end
-    if string.find(act, "heat", 1, true) then
+    if string.find(text, "heat", 1, true) then
         return 5
     end
-    if string.find(act, "clear", 1, true) then
+    if string.find(text, "clear", 1, true) or string.find(text, "clean", 1, true) or string.find(text, "wipe", 1, true) then
         return 6
     end
-    if string.find(act, "wash", 1, true) then
+    if string.find(text, "wash", 1, true) or string.find(text, "dish", 1, true) then
         return 6
     end
-    if string.find(act, "pick", 1, true) then
+    if string.find(text, "pick", 1, true) then
         return 7
     end
-    if string.find(act, "basket", 1, true) then
+    if string.find(text, "basket", 1, true) then
         return 8
     end
-    if string.find(act, "fry", 1, true) then
+    if string.find(text, "fry", 1, true) then
         return 9
     end
-    if string.find(act, "take", 1, true) then
+    if string.find(text, "take", 1, true) then
         return 10
     end
-    if string.find(act, "check", 1, true) then
+    if string.find(text, "check", 1, true) then
         return 11
+    end
+    if strict then
+        return nil
     end
     return 40
 end
 
-a.jb.wcollect = function(root, key, list)
+a.jb.wmatch = function(inst, keys)
+    if typeof(inst) ~= "Instance" then
+        return false
+    end
+    local ok, at = pcall(function()
+        return inst:GetAttribute("StaffOnlyPromptArea")
+    end)
+    if ok and typeof(at) == "string" and keys[a.jb.norm(at)] then
+        return true
+    end
+    local ok2, at2 = pcall(function()
+        return inst:GetAttribute("Area")
+    end)
+    if ok2 and typeof(at2) == "string" and keys[a.jb.norm(at2)] then
+        return true
+    end
+    local cur = inst.Parent
+    for _ = 1, 3 do
+        if not cur or cur == workspace or cur == game then
+            break
+        end
+        local oka, va = pcall(function()
+            return cur:GetAttribute("StaffOnlyPromptArea")
+        end)
+        if oka and typeof(va) == "string" and keys[a.jb.norm(va)] then
+            return true
+        end
+        local okb, vb = pcall(function()
+            return cur:GetAttribute("Area")
+        end)
+        if okb and typeof(vb) == "string" and keys[a.jb.norm(vb)] then
+            return true
+        end
+        cur = cur.Parent
+    end
+    return false
+end
+
+a.jb.wcollect = function(root, key, list, seen)
+    local keys = key
+    if type(key) == "string" then
+        keys = { [key] = true }
+    end
     local ok, all = pcall(function()
         return root:GetDescendants()
     end)
@@ -873,16 +973,18 @@ a.jb.wcollect = function(root, key, list)
         return
     end
     for _, d in ipairs(all) do
-        if d:IsA("ProximityPrompt") then
-            local at = d:GetAttribute("StaffOnlyPromptArea")
-            if typeof(at) == "string" and a.jb.norm(at) == key then
+        if d:IsA("ProximityPrompt") and (not seen or not seen[d]) then
+            if a.jb.wmatch(d, keys) then
+                if seen then
+                    seen[d] = true
+                end
                 table.insert(list, d)
             end
         end
     end
 end
 
-a.jb.wscan = function(area, now)
+a.jb.wscan = function(area, now, shiftid)
     local st = a.jb.winit()
     local key = a.jb.norm(area)
     if key == "" then
@@ -893,23 +995,43 @@ a.jb.wscan = function(area, now)
         st.prompts = {}
         st.scanat = 0
         st.fullat = 0
+        st.active = nil
+        st.activeat = 0
+        st.fbcache = nil
+        st.fbat = 0
     end
+    local keys = a.jb.wkeys(area, shiftid)
     if now - st.scanat >= 4 then
         st.scanat = now
-        local list = {}
         local ter = workspace:FindFirstChild("Terrain")
-        if ter then
-            a.jb.wcollect(ter, key, list)
-        end
-        if now - st.fullat >= 120 then
+        local dofull = (now - st.fullat >= 30) or (#st.prompts == 0)
+        if dofull then
             st.fullat = now
+            local list = {}
+            local seen = {}
+            if ter then
+                a.jb.wcollect(ter, keys, list, seen)
+            end
             for _, c in ipairs(workspace:GetChildren()) do
                 if c ~= ter then
-                    a.jb.wcollect(c, key, list)
+                    a.jb.wcollect(c, keys, list, seen)
                 end
             end
+            st.prompts = list
+        else
+            local list = {}
+            local seen = {}
+            for _, p in ipairs(st.prompts) do
+                if p and p.Parent and not seen[p] then
+                    seen[p] = true
+                    table.insert(list, p)
+                end
+            end
+            if ter then
+                a.jb.wcollect(ter, keys, list, seen)
+            end
+            st.prompts = list
         end
-        st.prompts = list
     end
     if now - st.pruneat >= 30 then
         st.pruneat = now
@@ -922,13 +1044,32 @@ a.jb.wscan = function(area, now)
     return st.prompts
 end
 
-a.jb.wpick = function(area, hrp, now)
+a.jb.wfallback = function(area, hrp, now)
     local st = a.jb.winit()
-    local list = a.jb.wscan(area, now)
+    local center = a.jb.venuepos(area) or hrp.Position
+    local list = st.fbcache
+    if not list or not st.fbat or now - st.fbat >= 6 then
+        st.fbat = now
+        list = {}
+        local n = 0
+        for _, d in ipairs(workspace:GetDescendants()) do
+            n += 1
+            if n > 20000 then
+                break
+            end
+            if d:IsA("ProximityPrompt") and d.Enabled then
+                local pos = a.jb.wpos(d)
+                if pos and (pos - center).Magnitude <= 120 then
+                    table.insert(list, d)
+                end
+            end
+        end
+        st.fbcache = list
+    end
     local best, bestpos, bestscore = nil, nil, nil
     for _, p in ipairs(list) do
         if p.Parent and p.Enabled then
-            local prio = a.jb.wprio(p)
+            local prio = a.jb.wprio(p, true)
             if prio then
                 local gap = 8
                 if p:GetAttribute("PromptOff") == true then
@@ -954,10 +1095,72 @@ a.jb.wpick = function(area, hrp, now)
     return best, bestpos
 end
 
-a.jb.shiftwork = function(area, now)
-    if type(fireproximityprompt) ~= "function" then
-        return
+a.jb.wpick = function(area, hrp, now, shiftid)
+    local st = a.jb.winit()
+    local list = a.jb.wscan(area, now, shiftid)
+    local best, bestpos, bestscore = nil, nil, nil
+    for _, p in ipairs(list) do
+        if p.Parent and p.Enabled then
+            local prio = a.jb.wprio(p, false)
+            if prio then
+                local gap = 8
+                if p:GetAttribute("PromptOff") == true then
+                    gap = 1.5
+                end
+                local last = st.fired[p]
+                if not last or now - last >= gap then
+                    local pos = a.jb.wpos(p)
+                    if pos then
+                        local d = (hrp.Position - pos).Magnitude
+                        if d > 9000 then
+                            d = 9000
+                        end
+                        local score = prio * 10000 + d
+                        if not bestscore or score < bestscore then
+                            best, bestpos, bestscore = p, pos, score
+                        end
+                    end
+                end
+            end
+        end
     end
+    if not best then
+        best, bestpos = a.jb.wfallback(area, hrp, now)
+    end
+    return best, bestpos
+end
+
+a.jb.wfire = function(prompt, st)
+    if type(fireproximityprompt) == "function" then
+        local ok = pcall(function()
+            fireproximityprompt(prompt)
+        end)
+        if ok then
+            return true
+        end
+    end
+    if st.holding[prompt] then
+        return false
+    end
+    st.holding[prompt] = true
+    local hold = tonumber(prompt.HoldDuration) or 0
+    if hold < 0 then
+        hold = 0
+    end
+    task.spawn(function()
+        pcall(function()
+            prompt:InputHoldBegin()
+            if hold > 0 then
+                task.wait(hold + 0.05)
+            end
+            prompt:InputHoldEnd()
+        end)
+        st.holding[prompt] = nil
+    end)
+    return true
+end
+
+a.jb.shiftwork = function(area, now, shiftid)
     local ch = a.jb.getchr()
     if not ch then
         return
@@ -967,15 +1170,18 @@ a.jb.shiftwork = function(area, now)
         return
     end
     local st = a.jb.winit()
-    local prompt, pos = a.jb.wpick(area, hrp, now)
+    local prompt, pos = a.jb.wpick(area, hrp, now, shiftid)
     if not prompt then
+        st.active = nil
         return
     end
+    st.active = prompt
     local reach = tonumber(prompt.MaxActivationDistance) or 6
     if reach < 3 then
         reach = 3
     end
     if (hrp.Position - pos).Magnitude > reach + 1 then
+        st.activeat = now
         a.jb.tpphototarget(ch, pos + Vector3.new(0, 2.5, 0), now)
         return
     end
@@ -983,10 +1189,9 @@ a.jb.shiftwork = function(area, now)
         return
     end
     st.lastfire = now
+    st.activeat = now
     st.fired[prompt] = now
-    pcall(function()
-        fireproximityprompt(prompt)
-    end)
+    a.jb.wfire(prompt, st)
 end
 
 a.jb.work = function(open, minutes, now)
@@ -1030,7 +1235,10 @@ a.jb.work = function(open, minutes, now)
         end
         return
     end
-    if not a.jb.inarea(area) then
+    local st = a.jb.winit()
+    local busy = (st.active ~= nil and st.active.Parent ~= nil and now - (st.activeat or 0) <= 4)
+    local inside = a.jb.inarea(area)
+    if not inside and not busy then
         a.jb.gotovenue(area, now)
     end
     if minutes and endmin and minutes > endmin + 8 then
@@ -1045,8 +1253,8 @@ a.jb.work = function(open, minutes, now)
         end
     else
         a.jb.endedat = 0
-        if a.jb.inarea(area) then
-            a.jb.shiftwork(area, now)
+        if inside or busy then
+            a.jb.shiftwork(area, now, shiftid)
         end
     end
 end
