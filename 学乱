@@ -1,4 +1,4 @@
---对，没混淆，要skid的skid要泄露暴露的就去暴露泄露
+--对，没混淆，要skid的skid要泄露暴露的就去
 if not game:IsLoaded() then
     game.Loaded:Wait()
 end
@@ -48,6 +48,8 @@ a.jb = {
     svc = nil,
     net = nil,
     photo = nil,
+    reg = nil,
+    regtry = 0,
     acache = {},
     areafail = {},
     areabyshift = {},
@@ -56,6 +58,8 @@ a.jb = {
     lastapply = 0,
     lastlocker = 0,
     pendshift = nil,
+    pendkind = nil,
+    pendkey = nil,
     pendat = 0,
     endedat = 0,
     lastquit = 0,
@@ -69,6 +73,12 @@ a.jb = {
     lastphototp = 0,
     laststream = 0,
     tposcache = nil,
+    lastvenue = 0,
+    promptat = {},
+    promptprune = 0,
+    spots = {},
+    vetscan = nil,
+    musiccache = nil,
 }
 
 a.jb.venue = {
@@ -350,6 +360,412 @@ a.jb.areafors = function(shiftid)
     return nil
 end
 
+a.jb.findreg = function()
+    if a.jb.reg then
+        return a.jb.reg
+    end
+    local now = os.clock()
+    if now - a.jb.regtry < 10 then
+        return nil
+    end
+    a.jb.regtry = now
+    local ok, mods = pcall(getloadedmodules)
+    if ok and type(mods) == "table" then
+        for _, m in ipairs(mods) do
+            if typeof(m) == "Instance" and m.Name == "JobListingShared" then
+                local ok2, res = pcall(require, m)
+                if ok2 and type(res) == "table" and type(res.BuildListings) == "function" and type(res.GetByKey) == "function" then
+                    a.jb.reg = res
+                    return res
+                end
+            end
+        end
+    end
+    for _, v in pairs(getgc(true)) do
+        if type(v) == "table" then
+            local ok3, x, y, z = pcall(function()
+                return rawget(v, "BuildListings"), rawget(v, "GetByKey"), rawget(v, "IsStandalone")
+            end)
+            if ok3 and type(x) == "function" and type(y) == "function" and type(z) == "function" then
+                a.jb.reg = v
+                return v
+            end
+        end
+    end
+    return nil
+end
+
+a.jb.jobentry = function(key)
+    local reg = a.jb.findreg()
+    if not reg or type(key) ~= "string" then
+        return nil
+    end
+    local ok, entry = pcall(reg.GetByKey, key)
+    if ok and type(entry) == "table" then
+        return entry
+    end
+    return nil
+end
+
+a.jb.jobkindkey = function(kind)
+    if kind == "photo" then
+        return "SchoolNewspaper"
+    end
+    if kind == "nurse" then
+        return "SchoolNurse"
+    end
+    if kind == "vet" then
+        return "VetClinic"
+    end
+    if kind == "musician" then
+        return "ClubAkumaMusician"
+    end
+    return nil
+end
+
+a.jb.joblist = function()
+    local out = {}
+    local shifts = {}
+    if a.jb.svc and type(a.jb.svc.GetShifts) == "function" then
+        local ok, list = pcall(a.jb.svc.GetShifts, a.jb.svc)
+        if ok and type(list) == "table" then
+            shifts = list
+        end
+    end
+    local day = 0
+    if a.jb.svc and type(a.jb.svc.GetDay) == "function" then
+        local okd, d = pcall(a.jb.svc.GetDay, a.jb.svc)
+        if okd and type(d) == "number" then
+            day = d
+        end
+    end
+    if day == 0 and type(shifts[1]) == "table" and type(shifts[1].Day) == "number" then
+        day = shifts[1].Day
+    end
+    for _, sh in ipairs(shifts) do
+        if type(sh) == "table" and type(sh.ShiftId) == "string" then
+            if type(sh.Area) == "string" then
+                a.jb.areabyshift[sh.ShiftId] = sh.Area
+            end
+            table.insert(out, { kind = "shift", id = sh.ShiftId, listing = sh, key = sh.VenueKey })
+        end
+    end
+    local reg = a.jb.findreg()
+    if reg and type(reg.BuildListings) == "function" then
+        local ok, list = pcall(reg.BuildListings, day)
+        if ok and type(list) == "table" then
+            for _, l in ipairs(list) do
+                if type(l) == "table" and type(l.ShiftId) == "string" then
+                    table.insert(out, { kind = "standalone", id = l.ShiftId, listing = l, key = l.JobKey })
+                end
+            end
+        end
+    end
+    return out
+end
+
+a.jb.jobrate = function(l)
+    local rate = tonumber(l.PayPerHour)
+    if rate and rate > 0 then
+        return rate
+    end
+    local payout = tonumber(l.PayoutYen)
+    if not payout then
+        return 0
+    end
+    local dur = tonumber(l.DurationMinutes)
+    if not dur then
+        local sm = tonumber(l.StartMinutes)
+        local em = tonumber(l.EndMinutes)
+        if sm and em and em > sm and em - sm < 1440 then
+            dur = em - sm
+        end
+    end
+    if dur and dur > 0 then
+        return payout * 60 / dur
+    end
+    return payout
+end
+
+a.jb.jobauto = function(item)
+    if item.kind == "shift" then
+        return true
+    end
+    return item.key == "SchoolNewspaper"
+end
+
+a.jb.jobok = function(item, minutes, now)
+    local l = item.listing
+    local untilat = a.jb.blacklist[item.id]
+    if untilat and now < untilat then
+        return false
+    end
+    if a.jb.pendshift == item.id and now - a.jb.pendat < 8 then
+        return false
+    end
+    local used = tonumber(l.SlotsUsed) or 0
+    local maxslots = tonumber(l.MaxSlots) or 1
+    if used >= maxslots then
+        return false
+    end
+    if item.kind == "standalone" then
+        local entry = a.jb.jobentry(item.key)
+        if not entry then
+            return false
+        end
+        if type(entry.IsActive) == "function" then
+            local ok, act = pcall(entry.IsActive, a.plr)
+            if ok and act then
+                return false
+            end
+        end
+        if item.key == "SchoolNewspaper" and type(a.jb.pcfg) == "table" and type(a.jb.pcfg.IsDisabledHere) == "function" then
+            local ok, dis = pcall(a.jb.pcfg.IsDisabledHere)
+            if ok and dis then
+                return false
+            end
+        end
+        return true
+    end
+    local startm = tonumber(l.StartMinutes) or 0
+    local endm = tonumber(l.EndMinutes) or 1440
+    if minutes then
+        if endm <= minutes then
+            return false
+        end
+        if minutes >= startm and endm - minutes < 15 then
+            return false
+        end
+    end
+    if a.jb.svc and type(a.jb.svc.GetOpenCommitment) == "function" then
+        local ok, open = pcall(a.jb.svc.GetOpenCommitment, a.jb.svc)
+        if ok and open then
+            return false
+        end
+    end
+    return true
+end
+
+a.jb.jobpick = function(minutes, now)
+    local best = nil
+    local bestrate = -1
+    local bestauto = false
+    local bestlive = false
+    local bestpayout = -1
+    local beststart = math.huge
+    for _, item in ipairs(a.jb.joblist()) do
+        if a.jb.jobok(item, minutes, now) then
+            local l = item.listing
+            local rate = a.jb.jobrate(l)
+            local auto = a.jb.jobauto(item)
+            local payout = tonumber(l.PayoutYen) or 0
+            local startm = tonumber(l.StartMinutes) or 0
+            local live = item.kind == "shift" and minutes ~= nil and minutes >= startm
+            local better = false
+            if not best then
+                better = true
+            elseif rate ~= bestrate then
+                better = rate > bestrate
+            elseif auto ~= bestauto then
+                better = auto
+            elseif live ~= bestlive then
+                better = live
+            elseif payout ~= bestpayout then
+                better = payout > bestpayout
+            elseif item.kind == "shift" and startm ~= beststart then
+                better = startm < beststart
+            end
+            if better then
+                best = item
+                bestrate = rate
+                bestauto = auto
+                bestlive = live
+                bestpayout = payout
+                beststart = startm
+            end
+        end
+    end
+    return best
+end
+
+a.jb.jobaccept = function(item, now)
+    a.jb.lastapply = now
+    a.jb.pendshift = item.id
+    a.jb.pendkind = item.kind
+    a.jb.pendkey = item.key
+    a.jb.pendat = now
+    if item.kind == "standalone" then
+        local entry = a.jb.jobentry(item.key)
+        if not entry or type(entry.Start) ~= "function" then
+            a.jb.blacklist[item.id] = now + 45
+            a.jb.pendshift = nil
+            return false
+        end
+        local ok, res = pcall(entry.Start, a.plr)
+        if ok and res then
+            return true
+        end
+        a.jb.blacklist[item.id] = now + (ok and 20 or 45)
+        a.jb.pendshift = nil
+        return false
+    end
+    local ok = pcall(function()
+        a.jb.net.JobApplyToShift.Fire({ ShiftId = item.id })
+    end)
+    if not ok then
+        a.jb.blacklist[item.id] = now + 45
+        a.jb.pendshift = nil
+    end
+    return ok
+end
+
+a.jb.clinickind = function()
+    if a.plr:GetAttribute("NurseShift") == true then
+        return "nurse"
+    end
+    if a.plr:GetAttribute("VetShift") == true then
+        return "vet"
+    end
+    return nil
+end
+
+a.jb.jobactive = function()
+    if a.jb.svc and type(a.jb.svc.GetOpenCommitment) == "function" then
+        local ok, open = pcall(a.jb.svc.GetOpenCommitment, a.jb.svc)
+        if ok and open then
+            return "shift"
+        end
+    end
+    local p = a.jb.photo
+    if p and p._onShift then
+        return "photo"
+    end
+    local kind = a.jb.clinickind()
+    if kind then
+        return kind
+    end
+    local entry = a.jb.jobentry("ClubAkumaMusician")
+    if entry and type(entry.IsActive) == "function" then
+        local ok, act = pcall(entry.IsActive, a.plr)
+        if ok and act then
+            return "musician"
+        end
+    end
+    return nil
+end
+
+a.jb.pendcheck = function(now, cm)
+    if not a.jb.pendshift then
+        return
+    end
+    if a.jb.pendkind == "shift" then
+        if cm and cm.ShiftId == a.jb.pendshift then
+            a.jb.pendshift = nil
+            return
+        end
+    elseif a.jb.jobkindkey(a.jb.jobactive()) == a.jb.pendkey then
+        a.jb.pendshift = nil
+        return
+    end
+    if now - a.jb.pendat > 8 then
+        a.jb.blacklist[a.jb.pendshift] = now + 60
+        a.jb.pendshift = nil
+    end
+end
+
+a.jb.standpos = function(inst)
+    if typeof(inst) ~= "Instance" then
+        return nil
+    end
+    local n = 0
+    for _, d in ipairs(inst:GetDescendants()) do
+        n += 1
+        if n > 60 then
+            break
+        end
+        if d:IsA("ProximityPrompt") then
+            local part = d.Parent
+            if part and part:IsA("BasePart") then
+                return part.Position + Vector3.new(0, 3, 0)
+            end
+            if part and part:IsA("Attachment") and part.Parent and part.Parent:IsA("BasePart") then
+                return part.WorldPosition + Vector3.new(0, 3, 0)
+            end
+        end
+    end
+    if inst:IsA("Model") then
+        local ok, cf, size = pcall(function()
+            local c, s = inst:GetBoundingBox()
+            return c, s
+        end)
+        if ok and typeof(cf) == "CFrame" then
+            local h = typeof(size) == "Vector3" and size.Y or 0
+            return Vector3.new(cf.Position.X, cf.Position.Y - h / 2 + 3.5, cf.Position.Z)
+        end
+    end
+    return a.jb.partpos(inst)
+end
+
+a.jb.venuepos = function(area)
+    local key = a.jb.norm(area)
+    if key == "" then
+        return nil
+    end
+    local now = os.clock()
+    local cache = a.jb.spots[key]
+    if cache and now - cache.at < 15 then
+        if cache.pos then
+            return cache.pos
+        end
+        return nil
+    end
+    local ok, tagged = pcall(function()
+        return a.col:GetTagged("WorkLocker")
+    end)
+    if ok and type(tagged) == "table" then
+        for _, m in ipairs(tagged) do
+            if m:IsA("Model") and (a.jb.norm(m:GetAttribute("Area")) == key or a.jb.norm(m.Name) == key) then
+                local p = a.jb.standpos(m)
+                if p then
+                    a.jb.spots[key] = { pos = p, at = now }
+                    return p
+                end
+            end
+        end
+    end
+    local wl = workspace:FindFirstChild("WorkLockers")
+    if wl then
+        for _, m in ipairs(wl:GetChildren()) do
+            if a.jb.norm(m:GetAttribute("Area")) == key or a.jb.norm(m.Name) == key then
+                local p = a.jb.standpos(m)
+                if p then
+                    a.jb.spots[key] = { pos = p, at = now }
+                    return p
+                end
+            end
+        end
+    end
+    local p = a.jb.resolvearea(area)
+    a.jb.spots[key] = { pos = p or false, at = now }
+    return p
+end
+
+a.jb.gotovenue = function(area, now)
+    if now - a.jb.lastvenue < 2 then
+        return
+    end
+    local ch = a.jb.getchr()
+    if not ch then
+        return
+    end
+    local pos = a.jb.venuepos(area)
+    if not pos then
+        return
+    end
+    a.jb.lastvenue = now
+    a.jb.tpphototarget(ch, pos, now)
+end
+
 a.jb.work = function(open, minutes, now)
     local shiftid = open.ShiftId
     if type(shiftid) ~= "string" then
@@ -373,14 +789,17 @@ a.jb.work = function(open, minutes, now)
     local startmin = shift and tonumber(shift.StartMinutes) or nil
     local endmin = shift and tonumber(shift.EndMinutes) or nil
     if minutes and startmin and minutes < startmin then
-        if startmin - minutes <= 12 then
-            a.jb.inarea(area)
+        if startmin - minutes <= 12 and not a.jb.inarea(area) then
+            a.jb.gotovenue(area, now)
         end
         return
     end
     if open.ClockedIn ~= 1 then
-        local inside = a.jb.inarea(area)
-        if inside and now - a.jb.lastlocker >= 4 then
+        if not a.jb.inarea(area) then
+            a.jb.gotovenue(area, now)
+            return
+        end
+        if now - a.jb.lastlocker >= 4 then
             a.jb.lastlocker = now
             pcall(function()
                 a.jb.net.JobLockerRequest.Fire({ Area = area })
@@ -388,7 +807,9 @@ a.jb.work = function(open, minutes, now)
         end
         return
     end
-    a.jb.inarea(area)
+    if not a.jb.inarea(area) then
+        a.jb.gotovenue(area, now)
+    end
     if minutes and endmin and minutes > endmin + 8 then
         if a.jb.endedat == 0 then
             a.jb.endedat = now
@@ -414,69 +835,12 @@ a.jb.idle = function(commitment, minutes, now)
     if commitment then
         return
     end
-    local shifts = a.jb.svc:GetShifts() or {}
-    local best, bestlive, bestrate, beststart = nil, false, 0, 0
-    for _, sh in ipairs(shifts) do
-        if typeof(sh) == "table" and typeof(sh.ShiftId) == "string" then
-            if typeof(sh.Area) == "string" then
-                a.jb.areabyshift[sh.ShiftId] = sh.Area
-            end
-            local ok = not string.find(sh.ShiftId, "^standalone:")
-            local blockeduntil = a.jb.blacklist[sh.ShiftId]
-            if blockeduntil and now >= blockeduntil then
-                a.jb.blacklist[sh.ShiftId] = nil
-                blockeduntil = nil
-            end
-            if ok and not blockeduntil then
-                local used = tonumber(sh.SlotsUsed) or 0
-                local maxslots = tonumber(sh.MaxSlots) or 1
-                if used < maxslots then
-                    local s = tonumber(sh.StartMinutes) or 0
-                    local e = tonumber(sh.EndMinutes) or 1440
-                    local rate = tonumber(sh.PayPerHour) or 0
-                    local live = false
-                    local allow = true
-                    if minutes then
-                        if minutes >= e then
-                            allow = false
-                        elseif minutes >= s then
-                            live = true
-                            if e - minutes < 15 then
-                                allow = false
-                            end
-                        end
-                    end
-                    if allow then
-                        local better = false
-                        if not best then
-                            better = true
-                        elseif live and not bestlive then
-                            better = true
-                        elseif live == bestlive then
-                            if live then
-                                if rate > bestrate then
-                                    better = true
-                                end
-                            elseif s < beststart or (s == beststart and rate > bestrate) then
-                                better = true
-                            end
-                        end
-                        if better then
-                            best, bestlive, bestrate, beststart = sh, live, rate, s
-                        end
-                    end
-                end
-            end
-        end
-    end
-    if best and now - a.jb.lastapply >= 5 then
-        a.jb.lastapply = now
-        a.jb.pendshift = best.ShiftId
-        a.jb.pendat = now
-        pcall(function()
-            a.jb.net.JobApplyToShift.Fire({ ShiftId = best.ShiftId })
-        end)
+    if now - a.jb.lastapply < 5 then
         return
+    end
+    local best = a.jb.jobpick(minutes, now)
+    if best then
+        a.jb.jobaccept(best, now)
     end
 end
 
@@ -1941,6 +2305,238 @@ a.jb.photowork = function(now)
     task.wait(0.05)
 end
 
+a.jb.taggedlist = function(tag)
+    local ok, list = pcall(function()
+        return a.col:GetTagged(tag)
+    end)
+    if ok and type(list) == "table" then
+        return list
+    end
+    return {}
+end
+
+a.jb.promptpos = function(prompt)
+    if typeof(prompt) ~= "Instance" then
+        return nil
+    end
+    local part = prompt.Parent
+    if part and part:IsA("BasePart") then
+        return part.Position
+    end
+    if part and part:IsA("Attachment") then
+        if part.Parent and part.Parent:IsA("BasePart") then
+            return part.Parent.Position
+        end
+        local ok, wp = pcall(function()
+            return part.WorldPosition
+        end)
+        if ok and typeof(wp) == "Vector3" then
+            return wp
+        end
+    end
+    local ok2, ad = pcall(function()
+        return prompt.Adornee
+    end)
+    if ok2 and typeof(ad) == "Vector3" then
+        return ad
+    end
+    if ok2 and typeof(ad) == "Instance" then
+        return a.jb.aimpos(ad)
+    end
+    return nil
+end
+
+a.jb.nearprompts = function(spot, radius, now)
+    local cache = a.jb.vetscan
+    if cache and now - cache.at < 6 and (cache.spot - spot).Magnitude < 1 then
+        return cache.list
+    end
+    local out = {}
+    local n = 0
+    for _, d in ipairs(workspace:GetDescendants()) do
+        n += 1
+        if n > 20000 then
+            break
+        end
+        if d:IsA("ProximityPrompt") and d.Enabled then
+            local pos = a.jb.promptpos(d)
+            if pos and (pos - spot).Magnitude <= radius then
+                local text = string.lower(tostring(d.ActionText) .. " " .. tostring(d.ObjectText))
+                if string.find(text, "treat", 1, true) then
+                    table.insert(out, d)
+                end
+            end
+        end
+    end
+    a.jb.vetscan = { at = now, spot = spot, list = out }
+    return out
+end
+
+a.jb.clinicspot = function(kind, now)
+    local tag = kind == "nurse" and "NurseClockPrompt" or "VetClockPrompt"
+    local cache = a.jb.spots[tag]
+    if cache and now - cache.at < 20 then
+        if cache.pos then
+            return cache.pos
+        end
+        return nil
+    end
+    local pos = nil
+    for _, p in ipairs(a.jb.taggedlist(tag)) do
+        pos = a.jb.promptpos(p)
+        if pos then
+            break
+        end
+    end
+    a.jb.spots[tag] = { pos = pos or false, at = now }
+    return pos
+end
+
+a.jb.treatprompts = function(kind, now)
+    local out = {}
+    if kind == "nurse" then
+        for _, p in ipairs(a.jb.taggedlist("NursePatientPrompt")) do
+            if p:IsA("ProximityPrompt") and p.Enabled and p:GetAttribute("NurseOn") ~= false then
+                table.insert(out, p)
+            end
+        end
+        return out
+    end
+    for _, tag in ipairs({ "VetTreatPrompt", "VetPatientPrompt" }) do
+        for _, p in ipairs(a.jb.taggedlist(tag)) do
+            if p:IsA("ProximityPrompt") and p.Enabled then
+                table.insert(out, p)
+            end
+        end
+    end
+    if #out > 0 then
+        return out
+    end
+    for _, tag in ipairs({ "VetExamTable", "VetPatient" }) do
+        for _, inst in ipairs(a.jb.taggedlist(tag)) do
+            if inst:IsA("ProximityPrompt") then
+                if inst.Enabled then
+                    table.insert(out, inst)
+                end
+            else
+                local n = 0
+                for _, d in ipairs(inst:GetDescendants()) do
+                    n += 1
+                    if n > 80 then
+                        break
+                    end
+                    if d:IsA("ProximityPrompt") and d.Enabled then
+                        table.insert(out, d)
+                    end
+                end
+            end
+        end
+    end
+    if #out > 0 then
+        return out
+    end
+    local spot = a.jb.clinicspot("vet", now)
+    if spot then
+        return a.jb.nearprompts(spot, 40, now)
+    end
+    return out
+end
+
+a.jb.clinicwork = function(kind, now)
+    local ch = a.jb.getchr()
+    if not ch then
+        return
+    end
+    local hrp = ch:FindFirstChild("HumanoidRootPart")
+    if not (hrp and hrp:IsA("BasePart")) then
+        return
+    end
+    if now - a.jb.promptprune > 30 then
+        a.jb.promptprune = now
+        for p, at in pairs(a.jb.promptat) do
+            if now - at > 30 then
+                a.jb.promptat[p] = nil
+            end
+        end
+    end
+    local best, bestpos, bestd = nil, nil, math.huge
+    for _, p in ipairs(a.jb.treatprompts(kind, now)) do
+        local pos = a.jb.promptpos(p)
+        if pos then
+            local d = (pos - hrp.Position).Magnitude
+            if d < bestd then
+                best, bestpos, bestd = p, pos, d
+            end
+        end
+    end
+    if best then
+        if bestd > 6 then
+            a.jb.tpphototarget(ch, bestpos, now)
+            return
+        end
+        if now - (a.jb.promptat[best] or 0) >= 1.5 then
+            a.jb.promptat[best] = now
+            pcall(function()
+                fireproximityprompt(best)
+            end)
+        end
+        return
+    end
+    local spot = a.jb.clinicspot(kind, now)
+    if spot and (hrp.Position - spot).Magnitude > 14 then
+        a.jb.tpphototarget(ch, spot, now)
+    end
+end
+
+a.jb.musicpos = function(now)
+    local cache = a.jb.musiccache
+    if cache and now - cache.at < 20 then
+        if cache.pos then
+            return cache.pos
+        end
+        return nil
+    end
+    local pos = nil
+    for _, area in ipairs({ "Club Akuma", "ClubAkuma", "ClubAkumaStage" }) do
+        pos = a.jb.venuepos(area)
+        if pos then
+            break
+        end
+    end
+    a.jb.musiccache = { pos = pos or false, at = now }
+    return pos
+end
+
+a.jb.musicwork = function(now)
+    local ch = a.jb.getchr()
+    if not ch then
+        return
+    end
+    local hrp = ch:FindFirstChild("HumanoidRootPart")
+    if not (hrp and hrp:IsA("BasePart")) then
+        return
+    end
+    local pos = a.jb.musicpos(now)
+    if pos and (hrp.Position - pos).Magnitude > 16 then
+        a.jb.tpphototarget(ch, pos, now)
+    end
+end
+
+a.jb.musictick = function(now)
+    local entry = a.jb.jobentry("ClubAkumaMusician")
+    if not entry or type(entry.IsActive) ~= "function" then
+        return false
+    end
+    local ok, act = pcall(entry.IsActive, a.plr)
+    if not (ok and act) then
+        return false
+    end
+    if a.jb.semi then
+        a.jb.musicwork(now)
+    end
+    return true
+end
+
 a.jb.phototick = function(now)
     local p = a.jb.photo
     if not p then
@@ -1953,26 +2549,7 @@ a.jb.phototick = function(now)
         end
         return true
     end
-    if not a.jb.accept then
-        return false
-    end
-    if now < a.jb.photobackoff then
-        return false
-    end
-    if now - a.jb.lastphotostart < 3 then
-        task.wait(0.25)
-        return true
-    end
-    a.jb.lastphotostart = now
-    local ok, res = pcall(function()
-        return p:Start()
-    end)
-    if ok and res then
-        task.wait(1.0)
-    else
-        a.jb.photobackoff = now + 25
-    end
-    return true
+    return false
 end
 
 a.jb.tick = function()
@@ -1983,14 +2560,7 @@ a.jb.tick = function()
     local minutes = a.jb.nowmin()
     local cm = a.jb.svc:GetCommitment()
     local open = a.jb.svc:GetOpenCommitment()
-    if a.jb.accept and a.jb.pendshift then
-        if cm and cm.ShiftId == a.jb.pendshift then
-            a.jb.pendshift = nil
-        elseif now - a.jb.pendat > 8 then
-            a.jb.blacklist[a.jb.pendshift] = now + 60
-            a.jb.pendshift = nil
-        end
-    end
+    a.jb.pendcheck(now, cm)
     if open then
         if a.jb.semi then
             a.jb.work(open, minutes, now)
@@ -1998,6 +2568,16 @@ a.jb.tick = function()
         return
     end
     if a.jb.phototick(now) then
+        return
+    end
+    local kind = a.jb.clinickind()
+    if kind then
+        if a.jb.semi then
+            a.jb.clinicwork(kind, now)
+        end
+        return
+    end
+    if a.jb.musictick(now) then
         return
     end
     if a.jb.accept then
@@ -2015,6 +2595,7 @@ a.jb.start = function()
         return
     end
     a.jb.photo = a.jb.findphoto()
+    a.jb.findreg()
     a.jb.run = true
     task.spawn(function()
         while a.jb.run do
@@ -2029,6 +2610,9 @@ a.jb.stop = function()
     a.jb.shotplan = nil
     a.jb.subjcache = nil
     a.jb.tposcache = nil
+    a.jb.pendshift = nil
+    a.jb.pendkind = nil
+    a.jb.pendkey = nil
 end
 
 
