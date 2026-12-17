@@ -1,0 +1,5796 @@
+--对，没混淆，要skid的skid要泄露暴露的就去暴露泄露
+if not game:IsLoaded() then
+    game.Loaded:Wait()
+end
+
+local SCRIPT_NAME = "学乱"
+local SCRIPT_VERSION = "idk"
+
+local Library = loadstring(game:HttpGet("https://raw.githubusercontent.com/gamesaizicin/-ui/refs/heads/main/2"))()
+local Window
+
+Library:SetDefaultTheme("Rose")
+
+Window = Library:CreateWindow({
+    Name = SCRIPT_NAME,
+    LoadingSubtitle = SCRIPT_VERSION,
+    ToggleUIKeybind = "RightControl",
+    ConfigurationSaving = {
+        Enabled = true,
+        FolderName = "xue",
+        FileName = "xueluan",
+    },
+    ToggleButton = { Platform = "Mobile" },
+    Home = {
+        Title = "欢迎运行" .. SCRIPT_NAME .. "脚本",
+        Tier = SCRIPT_VERSION,
+        Stats = { "Players", "Session", "FPS", "Ping" },
+    },
+})
+
+local idktab = Window:CreateTab({ Name = "功能", Icon = "house" })
+local SettingsTab = Window:CreateTab({ Name = "设置", Icon = "settings" })
+local a = {}
+
+a.pls = game:GetService("Players")
+a.run = game:GetService("RunService")
+a.wsp = game:GetService("Workspace")
+a.col = game:GetService("CollectionService")
+a.rst = game:GetService("ReplicatedStorage")
+a.htp = game:GetService("HttpService")
+a.plr = a.pls.LocalPlayer
+
+
+a.jb = {
+    run = false,
+    accept = false,
+    semi = false,
+    svc = nil,
+    net = nil,
+    photo = nil,
+    acache = {},
+    areafail = {},
+    areabyshift = {},
+    blacklist = {},
+    lastrefresh = 0,
+    lastapply = 0,
+    lastlocker = 0,
+    pendshift = nil,
+    pendat = 0,
+    endedat = 0,
+    lastquit = 0,
+    clockt = nil,
+    clockm = nil,
+    lastphotostart = 0,
+    photobackoff = 0,
+    shotplan = nil,
+    subjcache = nil,
+    actingat = {},
+    lastphototp = 0,
+    laststream = 0,
+    tposcache = nil,
+}
+
+a.jb.venue = {
+    Gakumart = "Gakumart",
+    CoffeeShop = "Coffee Shop",
+    SevenEleven = "7-Eleven Mart",
+    ClubAkuma = "Club Akuma",
+    NyanmeloCafe = "Nyanmelo Cafe",
+    ClubAkumaSecurity = "Club Akuma",
+}
+
+a.jb.losparams = RaycastParams.new()
+a.jb.losparams.FilterType = Enum.RaycastFilterType.Exclude
+a.jb.losparams.IgnoreWater = true
+
+a.jb.norm = function(s)
+    if type(s) ~= "string" then
+        return ""
+    end
+    local t = string.gsub(s, "%s+", "")
+    t = string.gsub(t, "[_%-]", "")
+    return string.lower(t)
+end
+
+a.jb.findsvc = function()
+    local ps = a.plr:FindFirstChild("PlayerScripts")
+    local hr = ps and ps:FindFirstChild("HotRunner", true)
+    if hr then
+        for _, d in ipairs(hr:GetDescendants()) do
+            if d:IsA("LocalScript") and d.Name == "JobServiceClient" then
+                local t = d:FindFirstChild("Target")
+                if t and t.Value then
+                    local ok, svc = pcall(require, t.Value)
+                    if ok and type(svc) == "table" then
+                        return svc
+                    end
+                end
+            end
+        end
+    end
+    for _, v in pairs(getgc(true)) do
+        if type(v) == "table" then
+            local ok, x, y, z, w = pcall(function()
+                return rawget(v, "_shifts"), rawget(v, "_shiftsById"), rawget(v, "_listeners"), rawget(v, "_day")
+            end)
+            if ok and type(x) == "table" and type(y) == "table" and type(z) == "table" and type(w) == "number" then
+                local ok2, f = pcall(function()
+                    return v.GetShifts
+                end)
+                if ok2 and type(f) == "function" then
+                    return v
+                end
+            end
+        end
+    end
+    return nil
+end
+
+a.jb.findnet = function()
+    for _, v in pairs(getgc(true)) do
+        if type(v) == "table" then
+            local ok, x, y = pcall(function()
+                return rawget(v, "JobApplyToShift"), rawget(v, "JobLockerRequest")
+            end)
+            if ok and x and y then
+                return v
+            end
+        end
+    end
+    local ok, mod = pcall(require, a.rst.Shared.Network.Client)
+    if ok and type(mod) == "table" then
+        return mod
+    end
+    return nil
+end
+
+a.jb.findphoto = function()
+    local ps = a.plr:FindFirstChild("PlayerScripts")
+    local hr = ps and ps:FindFirstChild("HotRunner", true)
+    if hr then
+        for _, d in ipairs(hr:GetDescendants()) do
+            if d:IsA("LocalScript") and d.Name == "PhotoJobServiceClient" then
+                local t = d:FindFirstChild("Target")
+                if t and t.Value then
+                    local ok, mod = pcall(require, t.Value)
+                    if ok and type(mod) == "table" then
+                        return mod
+                    end
+                end
+            end
+        end
+    end
+    for _, v in pairs(getgc(true)) do
+        if type(v) == "table" then
+            local ok, x, y = pcall(function()
+                return rawget(v, "_onShift"), rawget(v, "_earned")
+            end)
+            if ok and type(x) == "boolean" and type(y) == "number" then
+                local ok2, f = pcall(function()
+                    return v.SubmitShot
+                end)
+                local ok3, g = pcall(function()
+                    return v.Start
+                end)
+                if ok2 and type(f) == "function" and ok3 and type(g) == "function" then
+                    return v
+                end
+            end
+        end
+    end
+    return nil
+end
+
+a.jb.nowmin = function()
+    local gui = a.plr.PlayerGui:FindFirstChild("TimeServiceGui")
+    if not gui then
+        return nil
+    end
+    if not (a.jb.clockt and a.jb.clockt.Parent and a.jb.clockm and a.jb.clockm.Parent) then
+        a.jb.clockt = nil
+        a.jb.clockm = nil
+        for _, d in ipairs(gui:GetDescendants()) do
+            if d:IsA("TextLabel") then
+                if d.Name == "Time" and string.match(d.Text, "^%d%d?:%d%d$") then
+                    a.jb.clockt = d
+                elseif d.Name == "Meridiem" then
+                    a.jb.clockm = d
+                end
+            end
+        end
+    end
+    if not a.jb.clockt then
+        return nil
+    end
+    local hh, mm = string.match(a.jb.clockt.Text, "^(%d%d?):(%d%d)$")
+    if not hh then
+        return nil
+    end
+    local h = tonumber(hh) % 12
+    if a.jb.clockm and string.upper(a.jb.clockm.Text) == "PM" then
+        h += 12
+    end
+    return h * 60 + tonumber(mm)
+end
+
+a.jb.getchr = function()
+    local ch = a.plr.Character
+    if not ch then
+        return nil
+    end
+    local root = ch:FindFirstChild("HumanoidRootPart")
+    local hum = ch:FindFirstChildOfClass("Humanoid")
+    if root and hum and hum.Health > 0 then
+        return ch
+    end
+    return nil
+end
+
+a.jb.partpos = function(inst)
+    if not inst then
+        return nil
+    end
+    if inst:IsA("BasePart") then
+        return inst.Position + Vector3.new(0, inst.Size.Y / 2 + 4, 0)
+    end
+    if inst:IsA("Model") then
+        local ok, cf, size = pcall(function()
+            local c, s = inst:GetBoundingBox()
+            return c, s
+        end)
+        if ok and cf then
+            return cf.Position + Vector3.new(0, (size and size.Y or 0) / 2 + 4, 0)
+        end
+        local ok2, pivot = pcall(function()
+            return inst:GetPivot()
+        end)
+        if ok2 and pivot then
+            return pivot.Position + Vector3.new(0, 4, 0)
+        end
+    end
+    return nil
+end
+
+a.jb.resolvearea = function(area)
+    local key = a.jb.norm(area)
+    if key == "" then
+        return nil
+    end
+    if a.jb.acache[key] then
+        return a.jb.acache[key]
+    end
+    local failat = a.jb.areafail[key]
+    if failat and os.clock() - failat < 10 then
+        return nil
+    end
+    local ok, tagged = pcall(function()
+        return a.col:GetTagged("WorkLocker")
+    end)
+    if ok then
+        for _, m in ipairs(tagged) do
+            if m:IsA("Model") and a.jb.norm(m:GetAttribute("Area")) == key then
+                local p = a.jb.partpos(m)
+                if p then
+                    a.jb.acache[key] = p
+                    return p
+                end
+            end
+        end
+    end
+    local wl = workspace:FindFirstChild("WorkLockers")
+    if wl then
+        for _, m in ipairs(wl:GetChildren()) do
+            if a.jb.norm(m:GetAttribute("Area")) == key or a.jb.norm(m.Name) == key then
+                local p = a.jb.partpos(m)
+                if p then
+                    a.jb.acache[key] = p
+                    return p
+                end
+            end
+        end
+    end
+    local ah = workspace:FindFirstChild("AreaHitboxes")
+    if ah then
+        for _, c in ipairs(ah:GetChildren()) do
+            if a.jb.norm(c.Name) == key then
+                local p = a.jb.partpos(c)
+                if p then
+                    a.jb.acache[key] = p
+                    return p
+                end
+            end
+        end
+    end
+    local count = 0
+    for _, d in ipairs(workspace:GetDescendants()) do
+        count += 1
+        if count > 8000 then
+            break
+        end
+        if d:IsA("BasePart") then
+            local at = d:GetAttribute("Area")
+            if typeof(at) == "string" and a.jb.norm(at) == key then
+                local p = a.jb.partpos(d)
+                if p then
+                    a.jb.acache[key] = p
+                    return p
+                end
+            end
+        end
+    end
+    a.jb.areafail[key] = os.clock()
+    return nil
+end
+
+a.jb.inarea = function(area)
+    local ch = a.jb.getchr()
+    if not ch then
+        return false
+    end
+    local cur = ch:GetAttribute("Area")
+    if typeof(cur) == "string" and a.jb.norm(cur) == a.jb.norm(area) then
+        return true
+    end
+    return false
+end
+
+a.jb.areafors = function(shiftid)
+    if type(shiftid) ~= "string" then
+        return nil
+    end
+    local area = a.jb.areabyshift[shiftid]
+    if typeof(area) == "string" and area ~= "" then
+        return area
+    end
+    local venue = string.match(shiftid, "^(.-)_%d+$")
+    if venue and a.jb.venue[venue] then
+        return a.jb.venue[venue]
+    end
+    return nil
+end
+
+a.jb.work = function(open, minutes, now)
+    local shiftid = open.ShiftId
+    if type(shiftid) ~= "string" then
+        return
+    end
+    local shifts = a.jb.svc:GetShifts() or {}
+    local shift = nil
+    for _, sh in ipairs(shifts) do
+        if typeof(sh) == "table" and sh.ShiftId == shiftid then
+            shift = sh
+            if typeof(sh.Area) == "string" then
+                a.jb.areabyshift[shiftid] = sh.Area
+            end
+            break
+        end
+    end
+    local area = a.jb.areafors(shiftid)
+    if not area then
+        return
+    end
+    local startmin = shift and tonumber(shift.StartMinutes) or nil
+    local endmin = shift and tonumber(shift.EndMinutes) or nil
+    if minutes and startmin and minutes < startmin then
+        if startmin - minutes <= 12 then
+            a.jb.inarea(area)
+        end
+        return
+    end
+    if open.ClockedIn ~= 1 then
+        local inside = a.jb.inarea(area)
+        if inside and now - a.jb.lastlocker >= 4 then
+            a.jb.lastlocker = now
+            pcall(function()
+                a.jb.net.JobLockerRequest.Fire({ Area = area })
+            end)
+        end
+        return
+    end
+    a.jb.inarea(area)
+    if minutes and endmin and minutes > endmin + 8 then
+        if a.jb.endedat == 0 then
+            a.jb.endedat = now
+        elseif now - a.jb.endedat > 25 and now - a.jb.lastquit > 30 then
+            a.jb.lastquit = now
+            a.jb.endedat = 0
+            pcall(function()
+                a.jb.net.JobQuitShift.Fire({ ShiftId = shiftid })
+            end)
+        end
+    else
+        a.jb.endedat = 0
+    end
+end
+
+a.jb.idle = function(commitment, minutes, now)
+    if now - a.jb.lastrefresh >= 8 then
+        a.jb.lastrefresh = now
+        pcall(function()
+            a.jb.svc:RequestRefresh()
+        end)
+    end
+    if commitment then
+        return
+    end
+    local shifts = a.jb.svc:GetShifts() or {}
+    local best, bestlive, bestrate, beststart = nil, false, 0, 0
+    for _, sh in ipairs(shifts) do
+        if typeof(sh) == "table" and typeof(sh.ShiftId) == "string" then
+            if typeof(sh.Area) == "string" then
+                a.jb.areabyshift[sh.ShiftId] = sh.Area
+            end
+            local ok = not string.find(sh.ShiftId, "^standalone:")
+            local blockeduntil = a.jb.blacklist[sh.ShiftId]
+            if blockeduntil and now >= blockeduntil then
+                a.jb.blacklist[sh.ShiftId] = nil
+                blockeduntil = nil
+            end
+            if ok and not blockeduntil then
+                local used = tonumber(sh.SlotsUsed) or 0
+                local maxslots = tonumber(sh.MaxSlots) or 1
+                if used < maxslots then
+                    local s = tonumber(sh.StartMinutes) or 0
+                    local e = tonumber(sh.EndMinutes) or 1440
+                    local rate = tonumber(sh.PayPerHour) or 0
+                    local live = false
+                    local allow = true
+                    if minutes then
+                        if minutes >= e then
+                            allow = false
+                        elseif minutes >= s then
+                            live = true
+                            if e - minutes < 15 then
+                                allow = false
+                            end
+                        end
+                    end
+                    if allow then
+                        local better = false
+                        if not best then
+                            better = true
+                        elseif live and not bestlive then
+                            better = true
+                        elseif live == bestlive then
+                            if live then
+                                if rate > bestrate then
+                                    better = true
+                                end
+                            elseif s < beststart or (s == beststart and rate > bestrate) then
+                                better = true
+                            end
+                        end
+                        if better then
+                            best, bestlive, bestrate, beststart = sh, live, rate, s
+                        end
+                    end
+                end
+            end
+        end
+    end
+    if best and now - a.jb.lastapply >= 5 then
+        a.jb.lastapply = now
+        a.jb.pendshift = best.ShiftId
+        a.jb.pendat = now
+        pcall(function()
+            a.jb.net.JobApplyToShift.Fire({ ShiftId = best.ShiftId })
+        end)
+        return
+    end
+end
+
+a.jb.pnorm = function(s)
+    if type(s) ~= "string" then
+        return ""
+    end
+    local t = string.gsub(string.lower(s), "[^%w]", "")
+    return t
+end
+
+a.jb.aimpos = function(inst)
+    if typeof(inst) ~= "Instance" then
+        return nil
+    end
+    if inst:IsA("BasePart") then
+        return inst.Position
+    end
+    if inst:IsA("Model") then
+        local ok, cf = pcall(function()
+            return inst:GetBoundingBox()
+        end)
+        if ok and typeof(cf) == "CFrame" then
+            return cf.Position
+        end
+        local ok2, pivot = pcall(function()
+            return inst:GetPivot()
+        end)
+        if ok2 and typeof(pivot) == "CFrame" then
+            return pivot.Position
+        end
+    end
+    return nil
+end
+
+a.jb.photokeys = function(t)
+    local keys = {}
+    local function add(v)
+        local k = a.jb.pnorm(tostring(v or ""))
+        if k == "" then
+            return
+        end
+        table.insert(keys, k)
+        local s = string.gsub(k, "^the", "")
+        if s ~= "" and s ~= k then
+            table.insert(keys, s)
+        end
+    end
+    add(t.Area)
+    add(t.Label)
+    local target = t.Target
+    if typeof(target) == "Instance" then
+        add(target.Name)
+    end
+    return keys
+end
+
+a.jb.keyexact = function(keys, value)
+    local v = a.jb.pnorm(tostring(value or ""))
+    if v == "" then
+        return false
+    end
+    for _, k in ipairs(keys) do
+        if v == k then
+            return true
+        end
+    end
+    return false
+end
+
+a.jb.keyfuzzy = function(keys, value)
+    local v = a.jb.pnorm(tostring(value or ""))
+    if v == "" then
+        return false
+    end
+    for _, k in ipairs(keys) do
+        if #k >= 4 and #v >= 4 and (string.find(v, k, 1, true) or string.find(k, v, 1, true)) then
+            return true
+        end
+    end
+    return false
+end
+
+a.jb.instmatch = function(keys, inst, fuzzy)
+    local check = a.jb.keyexact
+    if fuzzy then
+        check = a.jb.keyfuzzy
+    end
+    if check(keys, inst.Name) then
+        return true
+    end
+    local attr = inst:GetAttribute("Area")
+    if typeof(attr) == "string" and check(keys, attr) then
+        return true
+    end
+    local label = inst:GetAttribute("Label")
+    if typeof(label) == "string" and check(keys, label) then
+        return true
+    end
+    return false
+end
+
+a.jb.pcfg = nil
+pcall(function()
+    a.jb.pcfg = require(a.rst.Shared.Config.PhotoJobConfig)
+end)
+
+a.jb.pedge = 0.92
+a.jb.paspect = 1.3333333333333333
+a.jb.phead = 1.6
+a.jb.pbody = 5.2
+a.jb.pminfill = 0.2
+a.jb.pface = 80
+a.jb.phalffov = 42
+a.jb.pmaxoff = 14
+a.jb.pactwin = 2.5
+a.jb.planddist = 160
+a.jb.pareadist = 200
+a.jb.pplayerdist = 120
+a.jb.ptan = math.tan(math.rad(a.jb.phalffov))
+
+if type(a.jb.pcfg) == "table" then
+    a.jb.phalffov = tonumber(a.jb.pcfg.HALF_FOV_DEGREES) or a.jb.phalffov
+    a.jb.pmaxoff = tonumber(a.jb.pcfg.MAX_CAMERA_OFFSET) or a.jb.pmaxoff
+    a.jb.pactwin = tonumber(a.jb.pcfg.ACTION_WINDOW) or a.jb.pactwin
+    a.jb.planddist = tonumber(a.jb.pcfg.LANDMARK_MAX_DISTANCE) or a.jb.planddist
+    a.jb.pareadist = tonumber(a.jb.pcfg.AREA_MAX_DISTANCE) or a.jb.pareadist
+    a.jb.pplayerdist = tonumber(a.jb.pcfg.PLAYER_MAX_DISTANCE) or a.jb.pplayerdist
+    a.jb.ptan = math.tan(math.rad(a.jb.phalffov))
+end
+
+a.jb.taggedsubj = function(t)
+    local keys = a.jb.photokeys(t)
+    local out = {}
+    if #keys == 0 then
+        return out
+    end
+    local ok, tagged = pcall(function()
+        return a.col:GetTagged("PhotoJobLandmark")
+    end)
+    if not (ok and type(tagged) == "table") then
+        return out
+    end
+    for pass = 1, 2 do
+        for _, inst in ipairs(tagged) do
+            if typeof(inst) == "Instance" and inst:IsDescendantOf(workspace) and a.jb.instmatch(keys, inst, pass == 2) then
+                if not table.find(out, inst) then
+                    table.insert(out, inst)
+                end
+            end
+        end
+    end
+    return out
+end
+
+a.jb.namedsubj = function(t)
+    local out = {}
+    local names = {}
+    local area = t.Area
+    if typeof(area) == "string" and area ~= "" then
+        table.insert(names, area)
+        table.insert(names, string.upper(string.sub(area, 1, 1)) .. string.sub(area, 2))
+    end
+    local label = t.Label
+    if typeof(label) == "string" then
+        local s = string.gsub(label, "^[Tt]he%s+", "")
+        if s ~= "" then
+            table.insert(names, string.upper(string.sub(s, 1, 1)) .. string.sub(s, 2))
+            table.insert(names, s)
+        end
+    end
+    for _, n in ipairs(names) do
+        local ok, inst = pcall(function()
+            return workspace:FindFirstChild(n, true)
+        end)
+        if ok and typeof(inst) == "Instance" and not table.find(out, inst) then
+            table.insert(out, inst)
+        end
+        local up = string.upper(n)
+        if up ~= n then
+            local ok2, inst2 = pcall(function()
+                return workspace:FindFirstChild(up, true)
+            end)
+            if ok2 and typeof(inst2) == "Instance" and not table.find(out, inst2) then
+                table.insert(out, inst2)
+            end
+        end
+    end
+    return out
+end
+
+a.jb.deepsubj = function(t, origin)
+    local keys = a.jb.photokeys(t)
+    if #keys == 0 then
+        return {}
+    end
+    local now = os.clock()
+    local cache = a.jb.subjcache
+    if cache and cache.key == keys[1] and now - cache.at < 25 then
+        return cache.list
+    end
+    local exact = {}
+    local fuzzy = {}
+    local count = 0
+    for _, d in ipairs(workspace:GetDescendants()) do
+        count += 1
+        if count > 15000 then
+            break
+        end
+        if d:IsA("BasePart") or d:IsA("Model") then
+            local n = a.jb.pnorm(d.Name)
+            local hit = false
+            local isfuzzy = false
+            if n ~= "" then
+                for _, k in ipairs(keys) do
+                    if n == k then
+                        hit = true
+                        break
+                    elseif #k >= 4 and #n >= 4 and (string.find(n, k, 1, true) or string.find(k, n, 1, true)) then
+                        isfuzzy = true
+                    end
+                end
+            end
+            if not hit then
+                local at = d:GetAttribute("Area")
+                if typeof(at) == "string" then
+                    local an = a.jb.pnorm(at)
+                    if an ~= "" then
+                        for _, k in ipairs(keys) do
+                            if an == k then
+                                hit = true
+                                break
+                            end
+                        end
+                    end
+                end
+            end
+            if hit then
+                local pos = a.jb.aimpos(d)
+                if pos then
+                    table.insert(exact, { inst = d, pos = pos, dist = (pos - origin).Magnitude })
+                    if #exact >= 6 then
+                        break
+                    end
+                end
+            elseif isfuzzy and #exact == 0 and #fuzzy < 12 then
+                local pos = a.jb.aimpos(d)
+                if pos then
+                    table.insert(fuzzy, { inst = d, pos = pos, dist = (pos - origin).Magnitude })
+                end
+            end
+        end
+    end
+    local list = #exact > 0 and exact or fuzzy
+    table.sort(list, function(x, y)
+        return x.dist < y.dist
+    end)
+    while #list > 6 do
+        table.remove(list)
+    end
+    a.jb.subjcache = { key = keys[1], at = now, list = list }
+    return list
+end
+
+a.jb.collevents = function(t, headpos, limit)
+    local out = {}
+    local function pushinst(inst)
+        if typeof(inst) ~= "Instance" or not inst:IsDescendantOf(workspace) then
+            return
+        end
+        local pos = a.jb.aimpos(inst)
+        if typeof(pos) == "Vector3" and (pos - headpos).Magnitude <= limit then
+            table.insert(out, { pos = pos, inst = inst })
+        end
+    end
+    local keys = a.jb.photokeys(t)
+    for _, tag in ipairs({ "PhotoJobEvent", "PhotoEvent", "SpecialPhoto", "PhotoJobScoop", "PhotoScoop" }) do
+        local ok, tagged = pcall(function()
+            return a.col:GetTagged(tag)
+        end)
+        if ok and type(tagged) == "table" then
+            for _, inst in ipairs(tagged) do
+                if #keys == 0 or a.jb.instmatch(keys, inst, true) then
+                    pushinst(inst)
+                end
+            end
+        end
+    end
+    if type(t.Groups) == "table" then
+        for _, grp in ipairs(t.Groups) do
+            if typeof(grp) == "Instance" then
+                pushinst(grp)
+            elseif type(grp) == "table" then
+                if typeof(grp.Target) == "Instance" then
+                    pushinst(grp.Target)
+                end
+                if typeof(grp.Position) == "Vector3" and (grp.Position - headpos).Magnitude <= limit then
+                    table.insert(out, { pos = grp.Position, inst = nil })
+                end
+            end
+        end
+    end
+    if type(t.Scoop) == "table" then
+        if typeof(t.Scoop.Target) == "Instance" then
+            pushinst(t.Scoop.Target)
+        end
+        if typeof(t.Scoop.Position) == "Vector3" and (t.Scoop.Position - headpos).Magnitude <= limit then
+            table.insert(out, { pos = t.Scoop.Position, inst = nil })
+        end
+    end
+    return out
+end
+
+a.jb.projpoint = function(v)
+    local z = -v.Z
+    if z < 0.5 then
+        return nil, nil
+    end
+    local h = a.jb.ptan * z
+    return v.X / (h * a.jb.paspect), v.Y / h
+end
+
+a.jb.ptinview = function(cf, pos, edge)
+    local x, y = a.jb.projpoint(cf:PointToObjectSpace(pos))
+    if not x or not y then
+        return false
+    end
+    return math.abs(x) <= edge and math.abs(y) <= edge
+end
+
+a.jb.areakey = function(text)
+    if type(text) ~= "string" then
+        return ""
+    end
+    return string.gsub(string.lower(text), "[^%w]", "")
+end
+
+a.jb.findareapart = function(area)
+    local key = a.jb.areakey(area)
+    if key == "" then
+        return nil
+    end
+    local ah = workspace:FindFirstChild("AreaHitboxes")
+    if not ah then
+        return nil
+    end
+    local best, bestvol = nil, math.huge
+    for _, d in ipairs(ah:GetDescendants()) do
+        if d:IsA("BasePart") and a.jb.areakey(d.Name) == key then
+            local vol = d.Size.X * d.Size.Y * d.Size.Z
+            if vol < bestvol then
+                best, bestvol = d, vol
+            end
+        end
+    end
+    return best
+end
+
+a.jb.canonpos = function(inst)
+    if typeof(inst) ~= "Instance" then
+        return nil
+    end
+    if inst:IsA("BasePart") then
+        return inst.Position
+    end
+    if inst:IsA("Model") then
+        local ok, pivot = pcall(function()
+            return inst:GetPivot()
+        end)
+        if ok and typeof(pivot) == "CFrame" then
+            return pivot.Position
+        end
+    end
+    return nil
+end
+
+a.jb.surfpts = function(inst, origin, limit)
+    local out = {}
+    if typeof(inst) ~= "Instance" then
+        return out
+    end
+    local parts = {}
+    if inst:IsA("BasePart") then
+        table.insert(parts, inst)
+    elseif inst:IsA("Model") then
+        local n = 0
+        for _, d in ipairs(inst:GetDescendants()) do
+            if d:IsA("BasePart") and d.Transparency < 1 then
+                table.insert(parts, d)
+                n += 1
+                if n >= 80 then
+                    break
+                end
+            end
+        end
+    else
+        return out
+    end
+    local scored = {}
+    for _, p in ipairs(parts) do
+        table.insert(scored, { p = p, d = (p.Position - origin).Magnitude })
+    end
+    table.sort(scored, function(x, y)
+        return x.d < y.d
+    end)
+    for i = 1, math.min(limit or 4, #scored) do
+        local p = scored[i].p
+        local rel = p.CFrame:PointToObjectSpace(origin)
+        local half = p.Size * 0.5
+        local clamped = Vector3.new(math.clamp(rel.X, -half.X, half.X), math.clamp(rel.Y, -half.Y, half.Y), math.clamp(rel.Z, -half.Z, half.Z))
+        table.insert(out, p.CFrame:PointToWorldSpace(clamped))
+    end
+    return out
+end
+
+a.jb.bodyh = function(model)
+    local hum = model:FindFirstChildOfClass("Humanoid")
+    if hum then
+        local h = hum:FindFirstChild("BodyHeightScale")
+        if h and h:IsA("NumberValue") then
+            return h.Value
+        end
+    end
+    local pd = model:FindFirstChild("PlayerData")
+    if pd then
+        local v = tonumber(pd:GetAttribute("CurrentHeight")) or tonumber(pd:GetAttribute("Height"))
+        if v then
+            return v
+        end
+    end
+    return 1
+end
+
+a.jb.gap = function(x, y, z)
+    local d = z - y
+    local aa = x:Dot(x)
+    local dd = d:Dot(d)
+    if dd < 1e-6 or aa < 1e-6 then
+        return math.huge
+    end
+    local ad = x:Dot(d)
+    local ab = -x:Dot(y)
+    local db = -d:Dot(y)
+    local den = aa * dd - ad * ad
+    local t
+    if den > 1e-6 then
+        t = math.clamp((ad * db - ab * dd) / den, 0, 1)
+    else
+        t = 0
+    end
+    local s = (ad * t + db) / dd
+    if s < 0 then
+        t = math.clamp(-ab / aa, 0, 1)
+        s = 0
+    elseif s > 1 then
+        t = math.clamp((ad - ab) / aa, 0, 1)
+        s = 1
+    end
+    return (x * t - (y + d * s)).Magnitude
+end
+
+a.jb.modblock = function(sub, list, tol)
+    local head = (sub.Offset * CFrame.new(0, a.jb.phead * (sub.Height or 1), 0)).Position
+    local z = -sub.Offset.Position.Z
+    for _, other in ipairs(list) do
+        if other ~= sub then
+            local oz = -other.Offset.Position.Z
+            if oz > 0.5 and oz < z - 1 then
+                local bottom = other.Offset * Vector3.new(0, -2.2, 0)
+                local top = other.Offset * Vector3.new(0, a.jb.phead, 0)
+                if a.jb.gap(head, bottom, top) < tol then
+                    return true
+                end
+            end
+        end
+    end
+    return false
+end
+
+a.jb.offsetof = function(cf, model)
+    local hrp = model:FindFirstChild("HumanoidRootPart")
+    if not (hrp and hrp:IsA("BasePart")) then
+        return nil
+    end
+    return {
+        Offset = cf:ToObjectSpace(hrp.CFrame),
+        Height = a.jb.bodyh(model),
+        Model = model,
+        Root = hrp,
+    }
+end
+
+a.jb.inphoto = function(sub, edge)
+    local e = edge or 0.94
+    local hx, hy = a.jb.projpoint((sub.Offset * CFrame.new(0, a.jb.phead * (sub.Height or 1), 0)).Position)
+    if hx and hy and math.abs(hx) <= e and math.abs(hy) <= e then
+        return true
+    end
+    local wx, wy = a.jb.projpoint(sub.Offset.Position)
+    if wx and wy and math.abs(wx) <= e and math.abs(wy) <= e then
+        return true
+    end
+    return false
+end
+
+a.jb.subframed = function(sub, edge)
+    local e = edge or (a.jb.pedge - 0.06)
+    local hx, hy = a.jb.projpoint((sub.Offset * CFrame.new(0, a.jb.phead * (sub.Height or 1), 0)).Position)
+    if not (hx and hy and math.abs(hx) <= e and math.abs(hy) <= e) then
+        return false
+    end
+    local wx, wy = a.jb.projpoint(sub.Offset.Position)
+    if not (wx and wy and math.abs(wx) <= e and math.abs(wy) <= e) then
+        return false
+    end
+    return true
+end
+
+a.jb.blockedby = function(campos, aimpos, filter)
+    local delta = aimpos - campos
+    local dist = delta.Magnitude
+    if dist < 0.5 then
+        return false
+    end
+    local base = #filter
+    a.jb.losparams.FilterDescendantsInstances = filter
+    local hit = workspace:Raycast(campos, delta, a.jb.losparams)
+    local tries = 0
+    while hit and hit.Instance.Transparency >= 1 and tries < 4 do
+        tries += 1
+        filter[#filter + 1] = hit.Instance
+        a.jb.losparams.FilterDescendantsInstances = filter
+        hit = workspace:Raycast(campos, delta, a.jb.losparams)
+    end
+    for i = base + 1, #filter do
+        filter[i] = nil
+    end
+    if not hit then
+        return false
+    end
+    return hit.Distance < dist - 0.8
+end
+
+a.jb.charmodels = function()
+    local list = {}
+    local seen = {}
+    for _, pl in ipairs(a.pls:GetPlayers()) do
+        local ch = pl.Character
+        if ch and ch:IsA("Model") and ch:FindFirstChild("HumanoidRootPart") and not seen[ch] then
+            seen[ch] = true
+            table.insert(list, ch)
+        end
+    end
+    for _, foldername in ipairs({ "NPCs", "TestBots" }) do
+        local folder = workspace:FindFirstChild(foldername)
+        if folder then
+            for _, m in ipairs(folder:GetChildren()) do
+                if m:IsA("Model") and m:FindFirstChild("HumanoidRootPart") and not seen[m] then
+                    seen[m] = true
+                    table.insert(list, m)
+                end
+            end
+        end
+    end
+    return list
+end
+
+a.jb.shotoffs = function(cf, models)
+    local out = {}
+    for _, m in ipairs(models) do
+        local o = a.jb.offsetof(cf, m)
+        if o then
+            local z = -o.Offset.Position.Z
+            if z > 0.5 and z <= 150 then
+                local px, py = a.jb.projpoint(o.Offset.Position)
+                if px and py and math.abs(px) <= 1.3 and math.abs(py) <= 1.1 then
+                    table.insert(out, o)
+                end
+            end
+        end
+    end
+    return out
+end
+
+a.jb.actingnow = function(model)
+    local hrp = model:FindFirstChild("HumanoidRootPart")
+    if not (hrp and hrp:IsA("BasePart")) then
+        return false
+    end
+    local v = hrp.AssemblyLinearVelocity
+    if Vector3.new(v.X, 0, v.Z).Magnitude >= 16 then
+        return true
+    end
+    if math.abs(v.Y) >= 10 then
+        return true
+    end
+    if model:GetAttribute("Ragdoll") == true or model:GetAttribute("Stunned") == true then
+        return true
+    end
+    if model:GetAttribute("PerformingSong") == true or model:GetAttribute("PlayingInstrument") ~= nil then
+        return true
+    end
+    if a.pls:GetPlayerFromCharacter(model) then
+        return model:GetAttribute("Emoting") ~= nil
+    end
+    return false
+end
+
+a.jb.scoopreq = function(t)
+    local out = {}
+    local groups = t.Groups
+    local need = t.Need
+    if type(groups) ~= "table" then
+        return out
+    end
+    local ch = a.jb.getchr()
+    local origin = nil
+    if ch then
+        local head = ch:FindFirstChild("Head") or ch:FindFirstChild("HumanoidRootPart")
+        if head and head:IsA("BasePart") then
+            origin = head.Position
+        end
+    end
+    local seen = {}
+    for gkey, list in pairs(groups) do
+        if type(list) == "table" then
+            local want = tonumber(need and need[gkey]) or 1
+            if want < 1 then
+                want = 1
+            end
+            local cands = {}
+            for _, m in ipairs(list) do
+                if typeof(m) == "Instance" and m:IsA("Model") then
+                    local r = m:FindFirstChild("HumanoidRootPart")
+                    if r and r:IsA("BasePart") then
+                        local d = origin and (r.Position - origin).Magnitude or 0
+                        table.insert(cands, { m = m, act = a.jb.actingnow(m), d = d })
+                    end
+                end
+            end
+            table.sort(cands, function(x, y)
+                if x.act ~= y.act then
+                    return x.act
+                end
+                return x.d < y.d
+            end)
+            for i = 1, math.min(want, #cands) do
+                local m = cands[i].m
+                if not seen[m] then
+                    seen[m] = true
+                    table.insert(out, m)
+                end
+            end
+        end
+    end
+    return out
+end
+
+a.jb.scoopact = function(list, now)
+    local any = false
+    for _, m in ipairs(list) do
+        if a.jb.actingnow(m) then
+            a.jb.actingat[m] = now
+            any = true
+        elseif a.jb.actingat[m] and now - a.jb.actingat[m] <= a.jb.pactwin then
+            any = true
+        end
+    end
+    return any
+end
+
+a.jb.makecf = function(campos, aim)
+    local delta = aim - campos
+    if delta.Magnitude < 0.4 then
+        return nil
+    end
+    local up = Vector3.new(0, 1, 0)
+    if math.abs(delta.Unit.Y) > 0.97 then
+        up = Vector3.new(0, 0, 1)
+    end
+    local ok, cf = pcall(CFrame.lookAt, campos, aim, up)
+    if ok and typeof(cf) == "CFrame" then
+        return cf
+    end
+    return nil
+end
+
+a.jb.cams = function(headpos, hrppos, aim)
+    local delta = aim - headpos
+    local dist = delta.Magnitude
+    local unit = dist > 0.1 and delta.Unit or Vector3.new(0, 0, -1)
+    local right = unit:Cross(Vector3.new(0, 1, 0))
+    if right.Magnitude < 0.01 then
+        right = Vector3.new(1, 0, 0)
+    else
+        right = right.Unit
+    end
+    local up = Vector3.new(0, 1, 0)
+    local offs = {
+        Vector3.new(0, 0, 0),
+        unit * 4,
+        unit * 8,
+        unit * 11,
+        unit * 6 + up * 4,
+        unit * 8 + up * 6,
+        unit * 5 + up * 8,
+        unit * 3 - up * 3,
+        up * 6,
+        up * 10,
+        right * 6 + unit * 3,
+        -right * 6 + unit * 3,
+        right * 8 + up * 4,
+        -right * 8 + up * 4,
+    }
+    local list = {}
+    for _, o in ipairs(offs) do
+        local p = headpos + o
+        if (p - headpos).Magnitude <= a.jb.pmaxoff - 2 and (not hrppos or (p - hrppos).Magnitude <= a.jb.pmaxoff - 1) then
+            table.insert(list, p)
+        end
+    end
+    return list
+end
+
+a.jb.legfocus = function(t, headpos, limit)
+    local targets = {}
+    local function addtarget(pos, inst)
+        if typeof(pos) ~= "Vector3" then
+            return
+        end
+        if pos.X ~= pos.X or pos.Y ~= pos.Y or pos.Z ~= pos.Z then
+            return
+        end
+        local dist = (pos - headpos).Magnitude
+        if dist > limit then
+            return
+        end
+        for _, e in ipairs(targets) do
+            if (e.pos - pos).Magnitude < 1.5 then
+                return
+            end
+        end
+        table.insert(targets, { pos = pos, inst = inst, dist = dist })
+    end
+    local target = t.Target
+    if typeof(target) == "Instance" and target:IsDescendantOf(workspace) then
+        addtarget(a.jb.aimpos(target), target)
+    end
+    if typeof(t.Position) == "Vector3" then
+        addtarget(t.Position, nil)
+    end
+    for _, ev in ipairs(a.jb.collevents(t, headpos, limit)) do
+        addtarget(ev.pos, ev.inst)
+    end
+    for _, inst in ipairs(a.jb.taggedsubj(t)) do
+        addtarget(a.jb.aimpos(inst), inst)
+    end
+    for _, inst in ipairs(a.jb.namedsubj(t)) do
+        addtarget(a.jb.aimpos(inst), inst)
+    end
+    if #targets == 0 then
+        for _, e in ipairs(a.jb.deepsubj(t, headpos)) do
+            addtarget(e.pos, e.inst)
+        end
+    end
+    table.sort(targets, function(x, y)
+        return x.dist < y.dist
+    end)
+    while #targets > 4 do
+        table.remove(targets)
+    end
+    return targets
+end
+
+a.jb.resolveplayerchar = function(t)
+    local uid = tonumber(t.TargetUserId) or tonumber(t.UserId)
+    local pl = uid and a.pls:GetPlayerByUserId(uid) or nil
+    if not pl and typeof(t.Player) == "Instance" and t.Player:IsA("Player") then
+        pl = t.Player
+    end
+    if not pl and typeof(t.Target) == "Instance" and t.Target:IsA("Player") then
+        pl = t.Target
+    end
+    if not pl then
+        local keys = a.jb.photokeys(t)
+        if #keys > 0 then
+            for _, candidate in ipairs(a.pls:GetPlayers()) do
+                if candidate ~= a.plr and (a.jb.keyexact(keys, candidate.Name) or a.jb.keyexact(keys, candidate.DisplayName)) then
+                    pl = candidate
+                    break
+                end
+            end
+        end
+    end
+    local tch = pl and pl.Character or nil
+    if not (tch and tch:IsDescendantOf(workspace)) then
+        if typeof(t.Target) == "Instance" and t.Target:IsA("Model") and t.Target:IsDescendantOf(workspace) then
+            tch = t.Target
+        else
+            tch = nil
+        end
+    end
+    return pl, tch
+end
+
+a.jb.phototargetpos = function(t, ch, key)
+    local hrp = ch and ch:FindFirstChild("HumanoidRootPart")
+    local origin = hrp and hrp.Position or Vector3.new(0, 0, 0)
+    if t.Scoop then
+        local picked = a.jb.scoopreq(t)
+        if #picked > 0 then
+            local sum = Vector3.new(0, 0, 0)
+            local count = 0
+            for _, m in ipairs(picked) do
+                local r = m:FindFirstChild("HumanoidRootPart")
+                if r and r:IsA("BasePart") then
+                    sum += r.Position
+                    count += 1
+                end
+            end
+            if count > 0 then
+                return (sum / count) + Vector3.new(0, 3, 0), true
+            end
+        end
+        return nil, true
+    end
+    local kind = t.TaskKind
+    if kind == "Player" then
+        local _, tch = a.jb.resolveplayerchar(t)
+        if tch then
+            local r = tch:FindFirstChild("HumanoidRootPart")
+            if r and r:IsA("BasePart") then
+                return (r.CFrame * CFrame.new(0, 2, -8)).Position, true
+            end
+            local part = tch.PrimaryPart or tch:FindFirstChild("Head") or tch:FindFirstChildWhichIsA("BasePart")
+            if part then
+                return (part.CFrame * CFrame.new(0, 2, -8)).Position, false
+            end
+            local ok, pv = pcall(function()
+                return tch:GetPivot()
+            end)
+            if ok and typeof(pv) == "CFrame" and pv.Position.Magnitude > 1 then
+                return pv.Position + Vector3.new(0, 3, 0), false
+            end
+        end
+        if typeof(t.Position) == "Vector3" then
+            return t.Position + Vector3.new(0, 4, 0), false
+        end
+        return nil, false
+    end
+    local cache = a.jb.tposcache
+    if cache and key and cache.key == key and cache.pos then
+        return cache.pos, true
+    end
+    local res = nil
+    if kind == "Area" then
+        local part = a.jb.findareapart(t.Area)
+        if part then
+            res = part.Position
+        end
+        if not res then
+            local akey = a.jb.areakey(t.Area)
+            local ah = workspace:FindFirstChild("AreaHitboxes")
+            if ah and akey ~= "" then
+                for _, c in ipairs(ah:GetDescendants()) do
+                    if (c:IsA("BasePart") or c:IsA("Model")) and (a.jb.areakey(c.Name) == akey or a.jb.areakey(c:GetAttribute("Area")) == akey) then
+                        local ap = a.jb.aimpos(c)
+                        if ap then
+                            res = ap
+                            break
+                        end
+                    end
+                end
+            end
+        end
+        if not res and typeof(t.Position) == "Vector3" then
+            res = t.Position
+        end
+        if not res then
+            res = a.jb.resolvearea(t.Area)
+        end
+    elseif kind == "Landmark" then
+        if typeof(t.Target) == "Instance" then
+            local pts = a.jb.surfpts(t.Target, origin, 1)
+            if #pts > 0 then
+                res = pts[1] + Vector3.new(0, 4, 0)
+            else
+                local cp = a.jb.canonpos(t.Target)
+                if cp then
+                    res = cp + Vector3.new(0, 4, 0)
+                end
+            end
+        end
+        if not res and typeof(t.Position) == "Vector3" then
+            res = t.Position + Vector3.new(0, 4, 0)
+        end
+    end
+    if not res and typeof(t.Position) == "Vector3" then
+        res = t.Position + Vector3.new(0, 4, 0)
+    end
+    if not res then
+        local cp = a.jb.canonpos(t.Target)
+        if cp then
+            res = cp + Vector3.new(0, 4, 0)
+        end
+    end
+    if not res then
+        local leg = a.jb.legfocus(t, origin, math.huge)
+        if #leg > 0 then
+            res = leg[1].pos + Vector3.new(0, 4, 0)
+        end
+    end
+    if not res and typeof(t.Area) == "string" then
+        res = a.jb.resolvearea(t.Area)
+    end
+    if res and key then
+        a.jb.tposcache = { key = key, pos = res }
+    end
+    return res, true
+end
+
+a.jb.tpphototarget = function(ch, pos, now)
+    if typeof(pos) ~= "Vector3" then
+        return false
+    end
+    local hrp = ch and ch:FindFirstChild("HumanoidRootPart")
+    if not (hrp and hrp:IsA("BasePart")) then
+        return false
+    end
+    if now - (a.jb.lastphototp or 0) < 0.35 then
+        return false
+    end
+    a.jb.lastphototp = now
+    local hum = ch:FindFirstChildOfClass("Humanoid")
+    pcall(function()
+        if hum and hum.Sit then
+            hum.Sit = false
+        end
+        hrp.AssemblyLinearVelocity = Vector3.zero
+        hrp.AssemblyAngularVelocity = Vector3.zero
+        ch:PivotTo(CFrame.new(pos))
+        hrp.CFrame = CFrame.new(pos)
+    end)
+    return true
+end
+
+a.jb.buildplans = function(t, ch)
+    local plans = {}
+    local seenplan = {}
+    local head = ch:FindFirstChild("Head")
+    local hrp = ch:FindFirstChild("HumanoidRootPart")
+    if not (head and head:IsA("BasePart")) then
+        head = hrp
+    end
+    if not (head and head:IsA("BasePart")) then
+        return plans
+    end
+    local headpos = head.Position
+    local hrppos = hrp and hrp:IsA("BasePart") and hrp.Position or nil
+
+    local function addplan(campos, aim, cf, subject, score)
+        if #plans >= 24 or not cf then
+            return
+        end
+        if (campos - headpos).Magnitude > a.jb.pmaxoff - 2 then
+            return
+        end
+        if hrppos and (campos - hrppos).Magnitude > a.jb.pmaxoff - 1 then
+            return
+        end
+        local key = string.format("%d:%d:%d|%d:%d:%d", math.floor(campos.X * 2), math.floor(campos.Y * 2), math.floor(campos.Z * 2), math.floor(aim.X), math.floor(aim.Y), math.floor(aim.Z))
+        if seenplan[key] then
+            return
+        end
+        seenplan[key] = true
+        table.insert(plans, { cf = cf, aim = aim, subject = subject, score = score })
+    end
+
+    if t.Scoop then
+        local picked = a.jb.scoopreq(t)
+        if #picked == 0 then
+            return plans
+        end
+        local all = a.jb.charmodels()
+        local charfilter = {}
+        for _, m in ipairs(all) do
+            table.insert(charfilter, m)
+        end
+        local sum = Vector3.new(0, 0, 0)
+        local count = 0
+        for _, m in ipairs(picked) do
+            local r = m:FindFirstChild("HumanoidRootPart")
+            sum += r.Position
+            count += 1
+        end
+        local aim = sum / count
+        local cands = a.jb.cams(headpos, hrppos, aim)
+        local good = 0
+        for _, campos in ipairs(cands) do
+            if #plans >= 24 or good >= 4 then
+                break
+            end
+            local cf = a.jb.makecf(campos, aim)
+            if cf then
+                local offs = a.jb.shotoffs(cf, all)
+                local framedall = true
+                local occluded = false
+                for _, m in ipairs(picked) do
+                    local found = nil
+                    for _, o in ipairs(offs) do
+                        if o.Model == m then
+                            found = o
+                            break
+                        end
+                    end
+                    if not found then
+                        framedall = false
+                    else
+                        if not a.jb.inphoto(found, 0.94) then
+                            framedall = false
+                        end
+                        if a.jb.modblock(found, offs, 1.08) then
+                            occluded = true
+                        end
+                    end
+                end
+                if framedall then
+                    local wallclear = true
+                    for _, m in ipairs(picked) do
+                        local r = m:FindFirstChild("HumanoidRootPart")
+                        local h = a.jb.bodyh(m)
+                        local top = (r.CFrame * CFrame.new(0, a.jb.phead * h, 0)).Position
+                        if a.jb.blockedby(campos, r.Position, charfilter) or a.jb.blockedby(campos, top, charfilter) then
+                            wallclear = false
+                            break
+                        end
+                    end
+                    local score = 30
+                    if wallclear then
+                        score += 30
+                    end
+                    if not occluded then
+                        score += 30
+                    end
+                    score -= (campos - headpos).Magnitude * 0.5
+                    if score >= 80 then
+                        good += 1
+                    end
+                    local lead = picked[1]
+                    for _, m in ipairs(picked) do
+                        if a.jb.actingnow(m) then
+                            lead = m
+                            break
+                        end
+                    end
+                    addplan(campos, aim, cf, lead, score)
+                end
+            end
+        end
+        table.sort(plans, function(x, y)
+            return x.score > y.score
+        end)
+        while #plans > 12 do
+            table.remove(plans)
+        end
+        return plans
+    end
+
+    local kind = t.TaskKind
+    if kind == "Player" then
+        local _, tch = a.jb.resolveplayerchar(t)
+        if not tch then
+            return plans
+        end
+        local r = tch:FindFirstChild("HumanoidRootPart")
+        if not (r and r:IsA("BasePart")) then
+            return plans
+        end
+        local h = a.jb.bodyh(tch)
+        local top = (r.CFrame * CFrame.new(0, a.jb.phead * h, 0)).Position
+        local aim = (r.Position + top) * 0.5
+        local all = a.jb.charmodels()
+        local charfilter = {}
+        for _, m in ipairs(all) do
+            table.insert(charfilter, m)
+        end
+        local cands = a.jb.cams(headpos, hrppos, aim)
+        local good = 0
+        for _, campos in ipairs(cands) do
+            if #plans >= 24 or good >= 4 then
+                break
+            end
+            local d1 = (r.Position - campos).Magnitude
+            local d2 = (top - campos).Magnitude
+            if d1 <= a.jb.pplayerdist - 2 and d2 <= a.jb.pplayerdist - 2 then
+                local cf = a.jb.makecf(campos, aim)
+                if cf then
+                    local offs = a.jb.shotoffs(cf, all)
+                    local sub = nil
+                    for _, o in ipairs(offs) do
+                        if o.Model == tch then
+                            sub = o
+                            break
+                        end
+                    end
+                    if sub and a.jb.inphoto(sub, 0.94) then
+                        local visible = not a.jb.blockedby(campos, r.Position, charfilter) and not a.jb.blockedby(campos, top, charfilter)
+                        local occluded = a.jb.modblock(sub, offs, 0.9)
+                        local score = 20
+                        if visible then
+                            score += 30
+                        end
+                        if a.jb.subframed(sub, a.jb.pedge - 0.06) then
+                            score += 20
+                        end
+                        if not occluded then
+                            score += 20
+                        end
+                        local z = -sub.Offset.Position.Z
+                        if z > 0.5 and (a.jb.pbody * (sub.Height or 1)) / (2 * z * a.jb.ptan) >= a.jb.pminfill then
+                            score += 15
+                        end
+                        local headvec = (sub.Offset * CFrame.new(0, a.jb.phead * (sub.Height or 1), 0)).Position
+                        if headvec.Magnitude > 0.01 then
+                            if sub.Offset.LookVector:Dot((-headvec).Unit) >= math.cos(math.rad(a.jb.pface)) then
+                                score += 15
+                            end
+                        end
+                        if score >= 85 then
+                            good += 1
+                        end
+                        addplan(campos, aim, cf, tch, score)
+                    end
+                end
+            end
+        end
+        table.sort(plans, function(x, y)
+            return x.score > y.score
+        end)
+        while #plans > 12 do
+            table.remove(plans)
+        end
+        return plans
+    end
+
+    local focus = {}
+    local limit = a.jb.pareadist
+    local subject = nil
+    if kind == "Landmark" then
+        limit = a.jb.planddist
+        if typeof(t.Target) == "Instance" then
+            subject = t.Target
+        end
+        local pos = a.jb.canonpos(t.Target)
+        if pos then
+            table.insert(focus, pos)
+        end
+        if typeof(t.Position) == "Vector3" then
+            table.insert(focus, t.Position)
+        end
+    elseif kind == "Area" then
+        limit = a.jb.pareadist
+        local part = a.jb.findareapart(t.Area)
+        if part then
+            table.insert(focus, part.Position)
+        end
+        if typeof(t.Position) == "Vector3" then
+            table.insert(focus, t.Position)
+        end
+    else
+        if typeof(t.Position) == "Vector3" then
+            table.insert(focus, t.Position)
+        end
+        local pos = a.jb.canonpos(t.Target)
+        if pos then
+            table.insert(focus, pos)
+        end
+    end
+    local unique = {}
+    for _, p in ipairs(focus) do
+        local dup = false
+        for _, q in ipairs(unique) do
+            if (p - q).Magnitude < 1 then
+                dup = true
+                break
+            end
+        end
+        if not dup then
+            table.insert(unique, p)
+        end
+    end
+    focus = unique
+    if #focus == 0 then
+        for _, e in ipairs(a.jb.legfocus(t, headpos, limit)) do
+            table.insert(focus, e.pos)
+            if not subject and e.inst then
+                subject = e.inst
+            end
+        end
+    end
+    if #focus == 0 then
+        return plans
+    end
+    local sum = Vector3.new(0, 0, 0)
+    for _, p in ipairs(focus) do
+        sum += p
+    end
+    local center = sum / #focus
+    local aims = { center }
+    if #focus > 1 then
+        for i = 1, math.min(2, #focus) do
+            table.insert(aims, focus[i])
+        end
+    end
+    for _, p in ipairs(a.jb.surfpts(subject, headpos, 3)) do
+        table.insert(aims, p)
+    end
+    local filter = { ch }
+    if subject then
+        filter[2] = subject
+    end
+    local cands = a.jb.cams(headpos, hrppos, center)
+    local good = 0
+    for _, aim in ipairs(aims) do
+        for _, campos in ipairs(cands) do
+            if #plans >= 24 or good >= 4 then
+                break
+            end
+            local cf = a.jb.makecf(campos, aim)
+            if cf then
+                local far = false
+                local nearest = math.huge
+                for _, p in ipairs(focus) do
+                    local d = (p - campos).Magnitude
+                    if d > limit - 2 then
+                        far = true
+                        break
+                    end
+                    if d < nearest then
+                        nearest = d
+                    end
+                end
+                if not far then
+                    local framed = true
+                    for _, p in ipairs(focus) do
+                        if not a.jb.ptinview(cf, p, a.jb.pedge - 0.04) then
+                            framed = false
+                            break
+                        end
+                    end
+                    if framed then
+                        local clear = true
+                        for _, p in ipairs(focus) do
+                            if a.jb.blockedby(campos, p, filter) then
+                                clear = false
+                                break
+                            end
+                        end
+                        local score = (clear and 50 or 5) - nearest * 0.05
+                        if clear then
+                            good += 1
+                        end
+                        addplan(campos, aim, cf, subject, score)
+                    end
+                end
+            end
+        end
+        if #plans >= 24 or good >= 4 then
+            break
+        end
+    end
+    table.sort(plans, function(x, y)
+        return x.score > y.score
+    end)
+    while #plans > 12 do
+        table.remove(plans)
+    end
+    return plans
+end
+
+a.jb.showres = function(code)
+    local p = a.jb.photo
+    if not p or type(p._showResult) ~= "function" then
+        return
+    end
+    local lines = a.jb.pcfg and a.jb.pcfg.RESULT_LINES
+    local text = lines and lines[code]
+    if type(text) == "string" then
+        pcall(function()
+            p:_showResult(text, false)
+        end)
+    end
+end
+
+a.jb.submitplan = function(plan)
+    local p = a.jb.photo
+    if not p then
+        return "NoTask"
+    end
+    if type(p._request) == "function" then
+        local ok, res = pcall(p._request, p, "Submit", plan.cf, plan.subject)
+        if not ok then
+            return "Error"
+        end
+        if typeof(res) ~= "string" then
+            return "Error"
+        end
+        if res ~= "Accepted" then
+            a.jb.showres(res)
+        end
+        return res
+    end
+    local before = tonumber(p._earned) or 0
+    local taskbefore = p._task
+    local ok = pcall(function()
+        p:SubmitShot(plan.cf, plan.subject)
+    end)
+    if not ok then
+        return "Error"
+    end
+    task.wait(0.4)
+    if (tonumber(p._earned) or 0) > before or p._task ~= taskbefore then
+        return "Accepted"
+    end
+    return "Unknown"
+end
+
+a.jb.shotkey = function(t)
+    local id = t.Scoop
+    if typeof(id) ~= "string" and typeof(id) ~= "number" then
+        id = t.Line or ""
+    end
+    return table.concat({ tostring(t.Text or ""), tostring(t.TaskKind or ""), tostring(t.Area or ""), tostring(t.Label or ""), tostring(t.TargetUserId or ""), tostring(id), tostring(t.Position or "") }, "|")
+end
+
+a.jb.photowork = function(now)
+    local p = a.jb.photo
+    if not p then
+        return
+    end
+    local t = p._task
+    if type(t) ~= "table" then
+        task.wait(0.25)
+        return
+    end
+    local ch = a.jb.getchr()
+    if not ch then
+        task.wait(0.3)
+        return
+    end
+    local hrp = ch:FindFirstChild("HumanoidRootPart")
+    local plan = a.jb.shotplan
+    local key = a.jb.shotkey(t)
+    if not plan or plan.key ~= key then
+        plan = { key = key, plans = nil, idx = 1, nextat = 0, builtat = 0, waitat = nil }
+        a.jb.shotplan = plan
+    end
+    local tpos, ready = a.jb.phototargetpos(t, ch, key)
+    if t.TaskKind == "Area" and typeof(t.Area) == "string" then
+        local akey = a.jb.areakey(t.Area)
+        local ca = a.jb.areakey(ch:GetAttribute("Area"))
+        local cs = a.jb.areakey(ch:GetAttribute("Subarea"))
+        if akey ~= "" and akey ~= ca and akey ~= cs then
+            if tpos then
+                a.jb.tpphototarget(ch, tpos, now)
+            end
+            task.wait(0.25)
+            return
+        end
+    end
+    if tpos and hrp then
+        local dist = (hrp.Position - tpos).Magnitude
+        local limit = t.TaskKind == "Player" and 12 or 18
+        if dist > limit then
+            if a.jb.tpphototarget(ch, tpos, now) then
+                plan.plans = nil
+                plan.idx = 1
+                plan.builtat = 0
+                if t.TaskKind == "Player" and not ready and now - (a.jb.laststream or 0) >= 2 then
+                    a.jb.laststream = now
+                    pcall(function()
+                        a.plr:RequestStreamAroundAsync(tpos)
+                    end)
+                end
+                task.wait(0.2)
+                return
+            end
+        elseif t.TaskKind == "Player" and not ready and now - (a.jb.laststream or 0) >= 2 then
+            a.jb.laststream = now
+            pcall(function()
+                a.plr:RequestStreamAroundAsync(tpos)
+            end)
+        end
+    end
+    if now < plan.nextat then
+        task.wait(math.min(0.4, plan.nextat - now))
+        return
+    end
+    if t.Scoop then
+        for m, at in pairs(a.jb.actingat) do
+            if now - at > 30 then
+                a.jb.actingat[m] = nil
+            end
+        end
+        local need = a.jb.scoopreq(t)
+        if #need > 0 and not a.jb.scoopact(need, now) then
+            if not plan.waitat then
+                plan.waitat = now
+            end
+            if now - plan.waitat < 5 then
+                task.wait(0.25)
+                return
+            end
+        else
+            plan.waitat = nil
+        end
+    end
+    local moving = t.TaskKind == "Player" or t.Scoop ~= nil
+    if not plan.plans or plan.idx > #plan.plans or now - plan.builtat >= (moving and 0.6 or 20) then
+        plan.plans = a.jb.buildplans(t, ch)
+        plan.idx = 1
+        plan.builtat = now
+    end
+    if #plan.plans == 0 then
+        if tpos and hrp and (hrp.Position - tpos).Magnitude > 6 then
+            a.jb.tpphototarget(ch, tpos, now)
+        end
+        plan.nextat = now + 0.5
+        task.wait(0.2)
+        return
+    end
+    if plan.idx > #plan.plans then
+        plan.idx = 1
+    end
+    local res = a.jb.submitplan(plan.plans[plan.idx])
+    local after = os.clock()
+    if res == "Accepted" then
+        plan.plans = nil
+        plan.idx = 1
+        plan.builtat = 0
+        plan.waitat = nil
+        plan.nextat = after + 0.6
+    elseif res == "Cooldown" then
+        plan.nextat = after + 1.7
+    elseif res == "Error" then
+        plan.nextat = after + 1.6
+    elseif res == "NoTask" or res == "Expired" or res == "TargetGone" or res == "NotOnShift" or res == "Disabled" or res == "ScoopGone" then
+        plan.plans = nil
+        plan.idx = 1
+        plan.builtat = 0
+        plan.waitat = nil
+        plan.nextat = after + 1.5
+    else
+        plan.idx = plan.idx + 1
+        if plan.idx > #plan.plans then
+            plan.plans = nil
+            plan.idx = 1
+            plan.builtat = 0
+        end
+        plan.nextat = after + 1.6
+    end
+    task.wait(0.05)
+end
+
+a.jb.phototick = function(now)
+    local p = a.jb.photo
+    if not p then
+        return false
+    end
+    if p._onShift then
+        a.jb.photobackoff = 0
+        if a.jb.semi then
+            a.jb.photowork(now)
+        end
+        return true
+    end
+    if not a.jb.accept then
+        return false
+    end
+    if now < a.jb.photobackoff then
+        return false
+    end
+    if now - a.jb.lastphotostart < 3 then
+        task.wait(0.25)
+        return true
+    end
+    a.jb.lastphotostart = now
+    local ok, res = pcall(function()
+        return p:Start()
+    end)
+    if ok and res then
+        task.wait(1.0)
+    else
+        a.jb.photobackoff = now + 25
+    end
+    return true
+end
+
+a.jb.tick = function()
+    if not a.jb.run then
+        return
+    end
+    local now = os.clock()
+    local minutes = a.jb.nowmin()
+    local cm = a.jb.svc:GetCommitment()
+    local open = a.jb.svc:GetOpenCommitment()
+    if a.jb.accept and a.jb.pendshift then
+        if cm and cm.ShiftId == a.jb.pendshift then
+            a.jb.pendshift = nil
+        elseif now - a.jb.pendat > 8 then
+            a.jb.blacklist[a.jb.pendshift] = now + 60
+            a.jb.pendshift = nil
+        end
+    end
+    if open then
+        if a.jb.semi then
+            a.jb.work(open, minutes, now)
+        end
+        return
+    end
+    if a.jb.phototick(now) then
+        return
+    end
+    if a.jb.accept then
+        a.jb.idle(cm, minutes, now)
+    end
+end
+
+a.jb.start = function()
+    if a.jb.run then
+        return
+    end
+    a.jb.svc = a.jb.findsvc()
+    a.jb.net = a.jb.findnet()
+    if not a.jb.svc or not a.jb.net then
+        return
+    end
+    a.jb.photo = a.jb.findphoto()
+    a.jb.run = true
+    task.spawn(function()
+        while a.jb.run do
+            pcall(a.jb.tick)
+            task.wait(0.25)
+        end
+    end)
+end
+
+a.jb.stop = function()
+    a.jb.run = false
+    a.jb.shotplan = nil
+    a.jb.subjcache = nil
+    a.jb.tposcache = nil
+end
+
+
+a.esp = {
+    range = 160,
+    ivl = 0.1,
+    vivl = 1,
+    rowh = 12,
+    w = 150,
+    boff = 2.6,
+    tcol = Color3.fromRGB(255, 255, 255),
+    ccol = Color3.fromRGB(255, 140, 140),
+    states = {},
+    order = {},
+    lstate = nil,
+    conns = {},
+    stamod = nil,
+    stapro = nil,
+    stafb = nil,
+    stascan = -math.huge,
+    statries = 0,
+    stafbat = -math.huge,
+    acc = 0,
+    host = nil,
+    ccfg = nil,
+    hud = nil,
+    onlyself = false,
+    on = { bill = false, hl = false, name = false, hp = false, dist = false, sta = false, m2 = false, dodge = false },
+}
+
+do
+    local ok, host = pcall(gethui)
+    a.esp.host = (ok and typeof(host) == "Instance") and host or game:GetService("CoreGui")
+end
+
+do
+    local shared = a.rst:FindFirstChild("Shared")
+    local configfolder = shared and shared:FindFirstChild("Config")
+    local module = configfolder and configfolder:FindFirstChild("CombatConfig")
+    if module then
+        local ok, result = pcall(require, module)
+        if ok and type(result) == "table" then
+            a.esp.ccfg = result
+        end
+    end
+end
+
+a.esp.styledur = function(character, key, fallback)
+    if a.esp.ccfg then
+        local data = character:FindFirstChild("PlayerData")
+        local style = data and data:GetAttribute("CombatStyle")
+        local fn = type(style) == "string" and a.esp.ccfg[key]
+        if type(fn) == "function" then
+            local ok, value = pcall(fn, string.lower(style))
+            if ok and type(value) == "number" and value > 0 then
+                return value
+            end
+        end
+    end
+    return fallback
+end
+
+a.esp.scanc = function(container)
+    if not container then
+        return nil
+    end
+    for key, attribute in pairs(container:GetAttributes()) do
+        if type(attribute) == "number" and string.find(string.lower(key), "stamina", 1, true) then
+            return attribute
+        end
+    end
+    for _, child in ipairs(container:GetChildren()) do
+        if child:IsA("ValueBase") and string.find(string.lower(child.Name), "stamina", 1, true) then
+            local value = child.Value
+            if type(value) == "number" then
+                return value
+            end
+        end
+    end
+    return nil
+end
+
+a.esp.findsta = function()
+    local character = a.plr.Character
+    local playerdata = character and character:FindFirstChild("PlayerData")
+    local containers = { character, playerdata, a.plr }
+    for _, container in ipairs(containers) do
+        local found = a.esp.scanc(container)
+        if type(found) == "number" then
+            return found
+        end
+    end
+    return nil
+end
+
+a.esp.readsta = function()
+    local module = a.esp.stamod
+    local provider = a.esp.stapro
+    local invalid = type(module) ~= "table" or rawget(module, "GetStamina") == nil
+    local hunt = provider == nil and a.esp.statries < 3
+    if (invalid or hunt) and os.clock() - a.esp.stascan >= 5 then
+        a.esp.stascan = os.clock()
+        if hunt then
+            a.esp.statries += 1
+        end
+        local ok, objects = pcall(getgc, true)
+        if ok then
+            if invalid then
+                module = nil
+                for index = 1, #objects do
+                    local object = objects[index]
+                    if type(object) == "table" and rawget(object, "GetStamina") ~= nil and rawget(object, "IsSprinting") ~= nil then
+                        module = object
+                        break
+                    end
+                end
+                a.esp.stamod = module
+            end
+            if type(module) == "table" and provider == nil then
+                for index = 1, #objects do
+                    local object = objects[index]
+                    if type(object) == "table" and object ~= module then
+                        local mt = getmetatable(object)
+                        if type(mt) == "table" and rawget(mt, "__index") == module then
+                            provider = object
+                            break
+                        end
+                    end
+                end
+                if provider == nil then
+                    for index = 1, #objects do
+                        local object = objects[index]
+                        if type(object) == "table" then
+                            local value = rawget(object, "_stamina")
+                            if type(value) == "number" then
+                                provider = object
+                                break
+                            end
+                        end
+                    end
+                end
+                a.esp.stapro = provider
+            end
+        end
+    end
+    if type(provider) == "table" then
+        local value = rawget(provider, "_stamina")
+        if type(value) == "number" then
+            return value
+        end
+        local ok, result = pcall(function()
+            return provider:GetStamina()
+        end)
+        if ok and type(result) == "number" then
+            return result
+        end
+    end
+    if type(module) == "table" then
+        local ok, value = pcall(function()
+            return module:GetStamina()
+        end)
+        if ok and type(value) == "number" then
+            return value
+        end
+        value = rawget(module, "_stamina")
+        if type(value) == "number" then
+            return value
+        end
+    end
+    if os.clock() - a.esp.stafbat >= 0.25 then
+        a.esp.stafbat = os.clock()
+        a.esp.stafb = a.esp.findsta()
+    end
+    return a.esp.stafb
+end
+
+a.esp.newlabel = function(parent, y)
+    local label = Instance.new("TextLabel")
+    label.BackgroundTransparency = 1
+    label.Font = Enum.Font.Gotham
+    label.RichText = true
+    label.TextScaled = false
+    label.TextSize = 10
+    label.TextColor3 = a.esp.tcol
+    label.TextStrokeTransparency = 0.25
+    label.TextStrokeColor3 = Color3.fromRGB(0, 0, 0)
+    label.Position = UDim2.new(0, 0, 0, y)
+    label.Size = UDim2.new(1, 0, 0, a.esp.rowh)
+    label.Text = ""
+    label.Parent = parent
+    return label
+end
+
+a.esp.rowkeys = function(isloc)
+    local out = {}
+    if a.esp.on.name then
+        table.insert(out, "name")
+    end
+    if a.esp.on.hp then
+        table.insert(out, "hp")
+    end
+    if a.esp.on.dist then
+        table.insert(out, "dist")
+    end
+    if isloc and a.esp.on.sta then
+        table.insert(out, "stamina")
+    end
+    if a.esp.on.m2 then
+        table.insert(out, "m2")
+    end
+    if a.esp.on.dodge then
+        table.insert(out, "dodge")
+    end
+    return out
+end
+
+a.esp.release = function(st)
+    local billboard, highlight = st.billboard, st.highlight
+    st.billboard, st.highlight = nil, nil
+    st.root, st.ui, st.cache = nil, nil, {}
+    st.chgt = nil
+    st.keysig = nil
+    st.offbkt, st.offfov = nil, nil
+    st.verifyat = 0
+    if billboard then
+        pcall(function()
+            billboard:Destroy()
+        end)
+    end
+    if highlight then
+        pcall(function()
+            highlight:Destroy()
+        end)
+    end
+end
+
+a.esp.mkhl = function(st)
+    if st.isloc or not st.character then
+        return
+    end
+    if st.highlight then
+        pcall(function()
+            st.highlight:Destroy()
+        end)
+    end
+    local highlight = Instance.new("Highlight")
+    highlight.Name = "PlayerInfoESP"
+    highlight.Adornee = st.character
+    highlight.FillColor = Color3.fromRGB(255, 0, 0)
+    highlight.FillTransparency = 0.7
+    highlight.OutlineColor = Color3.fromRGB(255, 0, 0)
+    highlight.OutlineTransparency = 0.05
+    highlight.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
+    highlight.Parent = st.character
+    st.highlight = highlight
+end
+
+a.esp.build = function(st)
+    if st.isloc or not st.head or not st.character then
+        return
+    end
+    a.esp.release(st)
+
+    local keys = a.esp.rowkeys(st.isloc)
+    local chgt = #keys * a.esp.rowh
+
+    local billboard = Instance.new("BillboardGui")
+    billboard.Name = "PlayerInfoESP"
+    billboard.AlwaysOnTop = true
+    billboard.LightInfluence = 0
+    billboard.ClipsDescendants = false
+    billboard.MaxDistance = a.esp.range
+    billboard.Size = UDim2.new(0, a.esp.w, 0, chgt)
+    billboard.StudsOffset = Vector3.new(0, a.esp.boff, 0)
+    billboard.Adornee = st.head
+    billboard.Parent = a.esp.host
+
+    local root = Instance.new("Frame")
+    root.BackgroundTransparency = 1
+    root.BorderSizePixel = 0
+    root.ClipsDescendants = false
+    root.Position = UDim2.new(0, 0, 0, 0)
+    root.Size = UDim2.new(1, 0, 1, 0)
+    root.Parent = billboard
+
+    local ui = {}
+    for index, key in ipairs(keys) do
+        ui[key] = a.esp.newlabel(root, (index - 1) * a.esp.rowh)
+    end
+
+    local nametext = string.format("<i>%s</i>", st.player.Name)
+    if ui.name then
+        ui.name.Text = nametext
+    end
+
+    st.billboard, st.root, st.ui = billboard, root, ui
+    st.chgt = chgt
+    st.cache = { name = nametext }
+    st.keysig = table.concat(keys, ",")
+    st.offbkt, st.offfov = nil, nil
+    st.verifyat = os.clock() + a.esp.vivl
+
+    if not st.isloc and a.esp.on.hl then
+        a.esp.mkhl(st)
+    end
+end
+
+a.esp.updoff = function(st, distance)
+    local camera = a.wsp.CurrentCamera
+    if not camera then
+        return
+    end
+    local chgt = st.chgt or (#a.esp.rowkeys(st.isloc) * a.esp.rowh)
+    local bucket = math.floor(distance / 4)
+    local fov = math.floor(camera.FieldOfView / 5)
+    if st.offbkt == bucket and st.offfov == fov then
+        return
+    end
+    st.offbkt, st.offfov = bucket, fov
+    local viewport = camera.ViewportSize.Y
+    if viewport < 1 then
+        viewport = 1080
+    end
+    local spp = 2 * distance * math.tan(math.rad(camera.FieldOfView) * 0.5) / viewport
+    st.billboard.StudsOffset = Vector3.new(0, a.esp.boff + chgt * 0.5 * spp, 0)
+end
+
+a.esp.refresh = function(st, refpos, servertime, verify)
+    if st.isloc then
+        return
+    end
+    local character, humanoid, head = st.character, st.humanoid, st.head
+    if not character or not humanoid or not head or head.Parent == nil then
+        if st.billboard then
+            st.billboard.Enabled = false
+        end
+        if st.highlight then
+            st.highlight.Enabled = false
+        end
+        return
+    end
+
+    local keys = a.esp.rowkeys(st.isloc)
+    local keysig = table.concat(keys, ",")
+    if not st.billboard or st.keysig ~= keysig then
+        a.esp.build(st)
+    end
+    local billboard = st.billboard
+    if verify or not billboard then
+        if not billboard or billboard.Parent == nil or billboard.Adornee ~= head
+            or not st.root or st.root.Parent ~= billboard then
+            a.esp.build(st)
+            billboard = st.billboard
+        end
+        if a.esp.on.hl then
+            if not st.highlight or st.highlight.Parent == nil or st.highlight.Adornee ~= character then
+                a.esp.mkhl(st)
+            end
+        elseif st.highlight then
+            pcall(function()
+                st.highlight:Destroy()
+            end)
+            st.highlight = nil
+        end
+    end
+    if not billboard then
+        return
+    end
+
+    local origin = st.rootpart
+    if not origin or origin.Parent == nil then
+        origin = character:FindFirstChild("HumanoidRootPart")
+        st.rootpart = origin
+    end
+    if not origin or origin.Parent == nil then
+        origin = head
+    end
+
+    local distance = (origin.Position - refpos).Magnitude
+    local show = not a.esp.onlyself and distance <= a.esp.range and character:IsDescendantOf(a.wsp)
+    local want = show and a.esp.on.bill
+    if billboard.Enabled ~= want then
+        billboard.Enabled = want
+    end
+    local highlight = st.highlight
+    if highlight then
+        local wanth = show and a.esp.on.hl
+        if highlight.Enabled ~= wanth then
+            highlight.Enabled = wanth
+        end
+    end
+    if not show then
+        return
+    end
+
+    local ui = st.ui
+    if not ui then
+        return
+    end
+    local cache = st.cache
+
+    a.esp.updoff(st, distance)
+
+    local health, maxhealth = humanoid.Health, humanoid.MaxHealth
+    if maxhealth < 1 then
+        maxhealth = 1
+    end
+    local hpint = math.floor(health + 0.5)
+    local maxint = math.floor(maxhealth + 0.5)
+    if maxint < 1 then
+        maxint = 1
+    end
+    if ui.hp and (cache.hp ~= hpint or cache.hpmax ~= maxint) then
+        cache.hp, cache.hpmax = hpint, maxint
+        ui.hp.Text = string.format("<i>血量: %d/%d</i>", math.clamp(hpint, 0, maxint), maxint)
+    end
+
+    local meters = math.floor(distance + 0.5)
+    if ui.dist and cache.dist ~= meters then
+        cache.dist = meters
+        ui.dist.Text = string.format("<i>%d米</i>", meters)
+    end
+
+    local m2rem = 0
+    local endsat = character:GetAttribute("M2CooldownEndsAt")
+    if typeof(endsat) == "number" then
+        m2rem = endsat - servertime
+    end
+    local m2flag = character:GetAttribute("M2Cooldown") == true
+    if m2flag and not st.m2flag then
+        st.m2flag = true
+        st.m2fb = os.clock() + a.esp.styledur(character, "GetStyleM2Cooldown", 7)
+    elseif not m2flag then
+        st.m2flag = false
+    end
+    if m2rem <= 0 and m2flag then
+        m2rem = st.m2fb - os.clock()
+    end
+    local m2tenth = m2rem > 0 and math.floor(m2rem * 10 + 0.5) or 0
+    if ui.m2 and cache.m2 ~= m2tenth then
+        cache.m2 = m2tenth
+        if m2tenth > 0 then
+            ui.m2.Text = string.format("<i>重击 %.1f秒</i>", m2tenth / 10)
+            ui.m2.TextColor3 = a.esp.ccol
+        else
+            ui.m2.Text = "<i>重击准备</i>"
+            ui.m2.TextColor3 = a.esp.tcol
+        end
+    end
+
+    local dodgekey = 0
+    if character:GetAttribute("IFRAMECD") == true then
+        local now = os.clock()
+        if not st.dodging then
+            st.dodging = true
+            local duration = character:GetAttribute("EvasiveCooldownRemaining")
+            if typeof(duration) ~= "number" or duration <= 0 then
+                duration = a.esp.styledur(character, "GetStyleEvasiveCooldown", 1.5)
+            end
+            st.dodgeendsat = now + duration
+        end
+        local remaining = st.dodgeendsat - now
+        dodgekey = remaining > 0.05 and math.floor(remaining * 10 + 0.5) or -1
+    else
+        st.dodging = false
+        st.dodgeendsat = 0
+    end
+    if ui.dodge and cache.dodge ~= dodgekey then
+        cache.dodge = dodgekey
+        if dodgekey > 0 then
+            ui.dodge.Text = string.format("<i>闪避 %.1f秒</i>", dodgekey / 10)
+            ui.dodge.TextColor3 = a.esp.ccol
+        elseif dodgekey < 0 then
+            ui.dodge.Text = "<i>闪避冷却中</i>"
+            ui.dodge.TextColor3 = a.esp.ccol
+        else
+            ui.dodge.Text = "<i>闪避准备</i>"
+            ui.dodge.TextColor3 = a.esp.tcol
+        end
+    end
+end
+
+do
+    local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
+local RunService = game:GetService("RunService")
+local env = typeof(getgenv) == "function" and getgenv() or _G
+
+if env.TargetHudCleanup then
+    pcall(env.TargetHudCleanup)
+end
+
+local UIStyle = {
+    Fonts = {
+        Family = "rbxasset://fonts/families/Arial.json",
+    },
+    Theme = {
+        Black = Color3.fromRGB(0, 0, 0),
+        Edge = Color3.fromRGB(58, 58, 58),
+        Frame = Color3.fromRGB(38, 38, 38),
+        Background = Color3.fromRGB(17, 17, 17),
+        Track = Color3.fromRGB(34, 34, 34),
+        Accent = Color3.fromRGB(183, 243, 74),
+        Low = Color3.fromRGB(235, 80, 70),
+        Text = Color3.fromRGB(225, 225, 225),
+        Muted = Color3.fromRGB(130, 130, 130),
+    },
+}
+
+local FontChoice = "tahoma"
+
+local FontList = {
+    tahoma = { File = "fs-tahoma-8px.ttf", Size = 12 },
+    proggy = { File = "ProggyClean.ttf", Size = 13 },
+    pixel = { File = "smallest_pixel-7.ttf", Size = 10 },
+    verdana = { File = "Verdana-Font.ttf", Size = 13 },
+}
+
+local fontBase = "https://github.com/i77lhm/storage/raw/refs/heads/main/fonts/"
+
+local function load_font(info)
+    local ok, font = pcall(function()
+        local folder = "hudfonts"
+        local ttfPath = folder .. "/" .. info.File
+        local familyPath = ttfPath .. ".font"
+        if not isfolder(folder) then
+            makefolder(folder)
+        end
+        if not isfile(ttfPath) then
+            writefile(ttfPath, game:HttpGet(fontBase .. info.File))
+        end
+        writefile(familyPath, a.htp:JSONEncode({
+            name = info.File,
+            faces = {
+                { name = "Regular", weight = 400, style = "normal", assetId = getcustomasset(ttfPath) },
+            },
+        }))
+        return Font.new(getcustomasset(familyPath))
+    end)
+    if ok and font then
+        return font
+    end
+    return Font.new(UIStyle.Fonts.Family)
+end
+
+local fontInfo = FontList[FontChoice]
+local hudFont = load_font(fontInfo)
+
+local function get_ui_parent()
+    if a.esp.host then
+        return a.esp.host
+    end
+    return a.plr:FindFirstChildOfClass("PlayerGui") or game:GetService("CoreGui")
+end
+
+local function add_frame(parent, color, position, size)
+    local frame = Instance.new("Frame")
+    frame.Position = position
+    frame.Size = size
+    frame.BackgroundColor3 = color
+    frame.BorderSizePixel = 0
+    frame.Parent = parent
+    return frame
+end
+
+local function add_inset(parent, color, inset)
+    return add_frame(parent, color, UDim2.new(0, inset, 0, inset), UDim2.new(1, -inset * 2, 1, -inset * 2))
+end
+
+local function add_ring(parent, color, inset, thickness)
+    local frame = add_inset(parent, color, inset)
+    frame.BackgroundTransparency = 1
+    local stroke = Instance.new("UIStroke")
+    stroke.Color = color
+    stroke.Thickness = thickness
+    stroke.Transparency = 0.2
+    stroke.LineJoinMode = Enum.LineJoinMode.Miter
+    stroke.Parent = frame
+    return frame
+end
+
+local function add_text(parent, color, align)
+    local label = Instance.new("TextLabel")
+    label.BackgroundTransparency = 1
+    label.FontFace = hudFont
+    label.TextSize = fontInfo.Size
+    label.TextColor3 = color
+    label.TextStrokeTransparency = 0
+    label.TextXAlignment = align
+    label.Text = ""
+    label.Parent = parent
+    return label
+end
+
+local function add_shade(parent)
+    local gradient = Instance.new("UIGradient")
+    gradient.Rotation = 90
+    gradient.Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(150, 150, 150))
+    gradient.Parent = parent
+end
+
+local ScreenGui = Instance.new("ScreenGui")
+ScreenGui.Name = a.htp:GenerateGUID(false)
+ScreenGui.ResetOnSpawn = false
+ScreenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+ScreenGui.DisplayOrder = 999999
+ScreenGui.Enabled = false
+ScreenGui.Parent = get_ui_parent()
+
+local OuterWrapper = add_frame(ScreenGui, UIStyle.Theme.Black, UDim2.new(0.5, 0, 0.64, 0), UDim2.new(0, 276, 0, 80))
+OuterWrapper.AnchorPoint = Vector2.new(0.5, 0)
+OuterWrapper.BackgroundTransparency = 1
+OuterWrapper.Active = true
+
+add_ring(OuterWrapper, UIStyle.Theme.Black, 1, 1)
+add_ring(OuterWrapper, UIStyle.Theme.Edge, 2, 1)
+add_ring(OuterWrapper, UIStyle.Theme.Frame, 5, 3)
+add_ring(OuterWrapper, UIStyle.Theme.Edge, 6, 1)
+
+local DashOverlay = add_frame(OuterWrapper, UIStyle.Theme.Black, UDim2.new(0, -4, 0, -4), UDim2.new(1, 8, 1, 8))
+DashOverlay.BackgroundTransparency = 1
+DashOverlay.ZIndex = 10
+
+local MainFrame = add_inset(OuterWrapper, UIStyle.Theme.Background, 6)
+MainFrame.BackgroundTransparency = 0.25
+
+local AccentLine = add_frame(MainFrame, UIStyle.Theme.Accent, UDim2.new(0, 1, 0, 1), UDim2.new(1, -2, 0, 1))
+
+local AvatarBorder = add_frame(MainFrame, UIStyle.Theme.Black, UDim2.new(0, 6, 0, 7), UDim2.new(0, 38, 0, 38))
+local AvatarEdge = add_inset(AvatarBorder, UIStyle.Theme.Edge, 1)
+local AvatarBack = add_inset(AvatarEdge, UIStyle.Theme.Track, 1)
+
+local AvatarImage = Instance.new("ImageLabel")
+AvatarImage.Size = UDim2.new(1, 0, 1, 0)
+AvatarImage.BackgroundTransparency = 1
+AvatarImage.Image = ""
+AvatarImage.Parent = AvatarBack
+
+local NameLabel = add_text(MainFrame, UIStyle.Theme.Text, Enum.TextXAlignment.Left)
+NameLabel.TextTruncate = Enum.TextTruncate.AtEnd
+
+local HpTextLabel = add_text(MainFrame, UIStyle.Theme.Accent, Enum.TextXAlignment.Left)
+
+local HpBarBorder = add_frame(MainFrame, UIStyle.Theme.Black, UDim2.new(0, 51, 0, 39), UDim2.new(1, -57, 0, 6))
+local HpBarBg = add_inset(HpBarBorder, UIStyle.Theme.Track, 1)
+local HpBarGhost = add_frame(HpBarBg, UIStyle.Theme.Text, UDim2.new(0, 0, 0, 0), UDim2.new(1, 0, 1, 0))
+local HpBarFill = add_frame(HpBarBg, UIStyle.Theme.Accent, UDim2.new(0, 0, 0, 0), UDim2.new(1, 0, 1, 0))
+add_shade(HpBarFill)
+
+local StaLabel = add_text(MainFrame, UIStyle.Theme.Text, Enum.TextXAlignment.Left)
+local M2Label = add_text(MainFrame, UIStyle.Theme.Text, Enum.TextXAlignment.Center)
+local DodgeLabel = add_text(MainFrame, UIStyle.Theme.Text, Enum.TextXAlignment.Right)
+
+local ghostTween = nil
+local lastRatio = nil
+local hudConnections = {}
+local dragInput, dragStart, startPosition = nil, nil, nil
+local dashSegments = {}
+local dashGray = Color3.fromRGB(128, 128, 128)
+local dashGreen = Color3.fromRGB(80, 230, 100)
+local holdDuration = 2
+local holding = false
+local dragUnlocked = false
+local holdStart = 0
+local holdProgress = 0
+local lastInputPos = nil
+local lastDashW, lastDashH = nil, nil
+
+local function update_dash_color(progress, unlocked)
+    local total = #dashSegments
+    if total == 0 then
+        return
+    end
+    if unlocked then
+        for _, seg in ipairs(dashSegments) do
+            seg.BackgroundColor3 = dashGreen
+        end
+        return
+    end
+    if progress <= 0 then
+        for _, seg in ipairs(dashSegments) do
+            seg.BackgroundColor3 = dashGray
+        end
+        return
+    end
+    local pos = progress * total
+    local full = math.floor(pos)
+    local frac = pos - full
+    for i, seg in ipairs(dashSegments) do
+        if i <= full then
+            seg.BackgroundColor3 = dashGreen
+        elseif i == full + 1 then
+            seg.BackgroundColor3 = dashGray:Lerp(dashGreen, frac)
+        else
+            seg.BackgroundColor3 = dashGray
+        end
+    end
+end
+
+local function make_dash(x, y, w, h)
+    local seg = Instance.new("Frame")
+    seg.Position = UDim2.new(0, x, 0, y)
+    seg.Size = UDim2.new(0, w, 0, h)
+    seg.BackgroundColor3 = dashGray
+    seg.BorderSizePixel = 0
+    seg.ZIndex = 10
+    seg.Parent = DashOverlay
+    table.insert(dashSegments, seg)
+end
+
+local function rebuild_dashes(totalW, totalH)
+    if totalW == lastDashW and totalH == lastDashH then
+        return
+    end
+    lastDashW = totalW
+    lastDashH = totalH
+
+    for _, seg in ipairs(dashSegments) do
+        seg:Destroy()
+    end
+    dashSegments = {}
+
+    local dashLen = 6
+    local gapLen = 4
+    local step = dashLen + gapLen
+    local thick = 2
+
+    local x = 0
+    while x < totalW do
+        local segW = math.min(dashLen, totalW - x)
+        if segW > 0 then
+            make_dash(x, 0, segW, thick)
+        end
+        x += step
+    end
+
+    local y = 0
+    while y < totalH do
+        local segH = math.min(dashLen, totalH - y)
+        if segH > 0 then
+            make_dash(totalW - thick, y, thick, segH)
+        end
+        y += step
+    end
+
+    x = totalW
+    while x > 0 do
+        local segW = math.min(dashLen, x)
+        if segW > 0 then
+            make_dash(x - segW, totalH - thick, segW, thick)
+        end
+        x -= step
+    end
+
+    y = totalH
+    while y > 0 do
+        local segH = math.min(dashLen, y)
+        if segH > 0 then
+            make_dash(0, y - segH, thick, segH)
+        end
+        y -= step
+    end
+
+    update_dash_color(holdProgress, dragUnlocked)
+end
+
+local function update_layout()
+    local camera = a.wsp.CurrentCamera
+    local viewport = camera and camera.ViewportSize or Vector2.new(1920, 1080)
+    local hasExtra = a.esp.on.sta or a.esp.on.m2 or a.esp.on.dodge
+    local extraH = hasExtra and 18 or 0
+    local cardW = math.clamp(math.floor(viewport.X * 0.16), 230, 340)
+    local baseH = math.clamp(math.floor(viewport.Y * 0.085), 68, 86)
+    local cardH = baseH + extraH
+    local outerW = cardW + 6
+    local outerH = cardH + 6
+    OuterWrapper.Size = UDim2.new(0, outerW, 0, outerH)
+
+    local innerH = baseH - 6
+    local avatarSize = innerH - 14
+    local leftX = avatarSize + 15
+    local width = UDim2.new(1, -leftX - 8, 0, 0)
+
+    AvatarBorder.Size = UDim2.new(0, avatarSize, 0, avatarSize)
+    NameLabel.Position = UDim2.new(0, leftX, 0, math.floor(innerH * 0.15))
+    NameLabel.Size = width + UDim2.new(0, 0, 0, 16)
+    HpTextLabel.Position = UDim2.new(0, leftX, 0, math.floor(innerH * 0.43))
+    HpTextLabel.Size = width + UDim2.new(0, 0, 0, 14)
+    HpBarBorder.Position = UDim2.new(0, leftX, 0, math.floor(innerH * 0.71))
+    HpBarBorder.Size = width + UDim2.new(0, 0, 0, 8)
+
+    local rowY = innerH - 1
+    local rowW = UDim2.new(1, -12, 0, 14)
+    StaLabel.Position = UDim2.new(0, 6, 0, rowY)
+    StaLabel.Size = rowW
+    M2Label.Position = UDim2.new(0, 6, 0, rowY)
+    M2Label.Size = rowW
+    DodgeLabel.Position = UDim2.new(0, 6, 0, rowY)
+    DodgeLabel.Size = rowW
+
+    rebuild_dashes(outerW + 8, outerH + 8)
+end
+
+local function update_health(st)
+    local humanoid = st and st.humanoid
+    if not humanoid or humanoid.Parent == nil then
+        local character = a.plr.Character
+        humanoid = character and character:FindFirstChildOfClass("Humanoid")
+    end
+    local hp = humanoid and math.max(0, math.floor(humanoid.Health + 0.5)) or 0
+    local maxHp = humanoid and math.max(1, math.floor(humanoid.MaxHealth + 0.5)) or 100
+    local ratio = math.clamp(hp / maxHp, 0, 1)
+    local color = ratio > 0.3 and UIStyle.Theme.Accent or UIStyle.Theme.Low
+
+    HpTextLabel.Text = hp .. "/" .. maxHp
+    HpTextLabel.TextColor3 = color
+    AccentLine.BackgroundColor3 = color
+    HpBarFill.BackgroundColor3 = color
+
+    if ratio == lastRatio then
+        return
+    end
+
+    if ghostTween then
+        ghostTween:Cancel()
+        ghostTween = nil
+    end
+
+    HpBarFill.Size = UDim2.new(ratio, 0, 1, 0)
+
+    if lastRatio and ratio < lastRatio then
+        ghostTween = TweenService:Create(HpBarGhost, TweenInfo.new(0.3, Enum.EasingStyle.Linear, Enum.EasingDirection.Out, 0, false, 0.25), { Size = HpBarFill.Size })
+        ghostTween:Play()
+    else
+        HpBarGhost.Size = HpBarFill.Size
+    end
+
+    lastRatio = ratio
+end
+
+table.insert(hudConnections, OuterWrapper.InputBegan:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+        holding = true
+        dragUnlocked = false
+        holdStart = os.clock()
+        holdProgress = 0
+        dragInput = input
+        dragStart = input.Position
+        lastInputPos = input.Position
+        startPosition = OuterWrapper.Position
+        update_dash_color(0, false)
+    end
+end))
+
+table.insert(hudConnections, UserInputService.InputChanged:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch then
+        lastInputPos = input.Position
+        if holding and dragUnlocked and dragStart and startPosition then
+            local delta = input.Position - dragStart
+            OuterWrapper.Position = UDim2.new(startPosition.X.Scale, startPosition.X.Offset + delta.X, startPosition.Y.Scale, startPosition.Y.Offset + delta.Y)
+        end
+    end
+end))
+
+table.insert(hudConnections, UserInputService.InputEnded:Connect(function(input)
+    if input == dragInput or input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+        if holding or dragUnlocked then
+            holding = false
+            dragUnlocked = false
+            holdProgress = 0
+            dragInput = nil
+            update_dash_color(0, false)
+        end
+    end
+end))
+
+table.insert(hudConnections, RunService.RenderStepped:Connect(function()
+    if not holding or dragUnlocked then
+        return
+    end
+    local elapsed = os.clock() - holdStart
+    holdProgress = math.clamp(elapsed / holdDuration, 0, 1)
+    if holdProgress >= 1 then
+        dragUnlocked = true
+        if lastInputPos then
+            dragStart = lastInputPos
+            startPosition = OuterWrapper.Position
+        end
+        update_dash_color(1, true)
+    else
+        update_dash_color(holdProgress, false)
+    end
+end))
+
+task.spawn(function()
+    local ok, content = pcall(function()
+        return a.pls:GetUserThumbnailAsync(a.plr.UserId, Enum.ThumbnailType.HeadShot, Enum.ThumbnailSize.Size150x150)
+    end)
+    if ok and content then
+        AvatarImage.Image = content
+    end
+end)
+
+env.TargetHudCleanup = function()
+    holding = false
+    dragUnlocked = false
+    for _, connection in ipairs(hudConnections) do
+        connection:Disconnect()
+    end
+    if ghostTween then
+        ghostTween:Cancel()
+        ghostTween = nil
+    end
+    ScreenGui:Destroy()
+end
+
+a.esp.hud = function(st, servertime)
+    local show = a.esp.on.bill
+    if ScreenGui.Enabled ~= show then
+        ScreenGui.Enabled = show
+    end
+    if not show then
+        return
+    end
+
+    update_layout()
+
+
+        NameLabel.Visible = a.esp.on.name
+        if a.esp.on.name then
+            NameLabel.Text = a.plr.DisplayName
+        end
+
+        HpTextLabel.Visible = a.esp.on.hp
+        HpBarBorder.Visible = a.esp.on.hp
+        if a.esp.on.hp then
+            update_health(st)
+        else
+            AccentLine.BackgroundColor3 = UIStyle.Theme.Accent
+        end
+
+        local cache = st.cache
+        local character = st.character
+
+        StaLabel.Visible = a.esp.on.sta
+        if a.esp.on.sta then
+            local stamina = a.esp.readsta()
+            if type(stamina) == "number" then
+                local tenths = math.floor(stamina * 10 + 0.5)
+                if cache.sta ~= tenths then
+                    cache.sta = tenths
+                    if tenths % 10 == 0 then
+                        StaLabel.Text = string.format("体力值: %d", math.floor(tenths / 10))
+                    else
+                        StaLabel.Text = string.format("体力值: %.1f", tenths / 10)
+                    end
+                end
+            else
+                if cache.sta ~= false then
+                    cache.sta = false
+                    StaLabel.Text = "体力值: 无"
+                end
+            end
+        end
+
+        M2Label.Visible = a.esp.on.m2
+        if a.esp.on.m2 then
+            local m2rem = 0
+            if character then
+                local endsat = character:GetAttribute("M2CooldownEndsAt")
+                if typeof(endsat) == "number" then
+                    m2rem = endsat - servertime
+                end
+                local m2flag = character:GetAttribute("M2Cooldown") == true
+                if m2flag and not st.m2flag then
+                    st.m2flag = true
+                    st.m2fb = os.clock() + a.esp.styledur(character, "GetStyleM2Cooldown", 7)
+                elseif not m2flag then
+                    st.m2flag = false
+                end
+                if m2rem <= 0 and m2flag then
+                    m2rem = st.m2fb - os.clock()
+                end
+            end
+            local m2tenth = m2rem > 0 and math.floor(m2rem * 10 + 0.5) or 0
+            if cache.m2 ~= m2tenth then
+                cache.m2 = m2tenth
+                if m2tenth > 0 then
+                    M2Label.Text = string.format("重击 %.1f秒", m2tenth / 10)
+                    M2Label.TextColor3 = UIStyle.Theme.Low
+                else
+                    M2Label.Text = "重击准备"
+                    M2Label.TextColor3 = UIStyle.Theme.Text
+                end
+            end
+        end
+
+        DodgeLabel.Visible = a.esp.on.dodge
+        if a.esp.on.dodge then
+            local dodgekey = 0
+            if character and character:GetAttribute("IFRAMECD") == true then
+                local now = os.clock()
+                if not st.dodging then
+                    st.dodging = true
+                    local duration = character:GetAttribute("EvasiveCooldownRemaining")
+                    if typeof(duration) ~= "number" or duration <= 0 then
+                        duration = a.esp.styledur(character, "GetStyleEvasiveCooldown", 1.5)
+                    end
+                    st.dodgeendsat = now + duration
+                end
+                local remaining = st.dodgeendsat - now
+                dodgekey = remaining > 0.05 and math.floor(remaining * 10 + 0.5) or -1
+            else
+                st.dodging = false
+                st.dodgeendsat = 0
+            end
+            if cache.dodge ~= dodgekey then
+                cache.dodge = dodgekey
+                if dodgekey > 0 then
+                    DodgeLabel.Text = string.format("闪避 %.1f秒", dodgekey / 10)
+                    DodgeLabel.TextColor3 = UIStyle.Theme.Low
+                elseif dodgekey < 0 then
+                    DodgeLabel.Text = "闪避冷却中"
+                    DodgeLabel.TextColor3 = UIStyle.Theme.Low
+                else
+                    DodgeLabel.Text = "闪避准备"
+                    DodgeLabel.TextColor3 = UIStyle.Theme.Text
+                end
+            end
+        end
+    end
+end
+
+a.esp.reset = function(st)
+    a.esp.release(st)
+    st.character, st.humanoid, st.head, st.rootpart = nil, nil, nil, nil
+    st.dodging, st.dodgeendsat, st.m2flag, st.m2fb = false, 0, false, 0
+end
+
+a.esp.bind = function(st, character)
+    st.character = character
+    local humanoid = character:FindFirstChildOfClass("Humanoid")
+    local head = character:FindFirstChild("Head")
+    local rootpart = character:FindFirstChild("HumanoidRootPart")
+    st.humanoid, st.head, st.rootpart = humanoid, head, rootpart
+    if head and humanoid and rootpart then
+        a.esp.build(st)
+        return
+    end
+    task.spawn(function()
+        if not head then
+            head = character:WaitForChild("Head", 15)
+        end
+        if not humanoid then
+            humanoid = character:WaitForChild("Humanoid", 15)
+        end
+        if not rootpart then
+            rootpart = character:WaitForChild("HumanoidRootPart", 15)
+        end
+        if st.character ~= character or not head or not humanoid then
+            return
+        end
+        st.humanoid, st.head, st.rootpart = humanoid, head, rootpart
+        a.esp.build(st)
+    end)
+end
+
+a.esp.remove = function(player)
+    local st = a.esp.states[player]
+    if not st then
+        return
+    end
+    a.esp.states[player] = nil
+    if st.isloc then
+        a.esp.lstate = nil
+    else
+        local index = table.find(a.esp.order, st)
+        if index then
+            table.remove(a.esp.order, index)
+        end
+    end
+    for _, connection in ipairs(st.conns) do
+        pcall(function()
+            connection:Disconnect()
+        end)
+    end
+    table.clear(st.conns)
+    a.esp.reset(st)
+end
+
+a.esp.add = function(player)
+    if a.esp.states[player] then
+        return
+    end
+    local st = {
+        player = player,
+        isloc = player == a.plr,
+        conns = {},
+        cache = {},
+        dodging = false,
+        dodgeendsat = 0,
+        m2flag = false,
+        m2fb = 0,
+        verifyat = 0,
+    }
+    a.esp.states[player] = st
+    if st.isloc then
+        a.esp.lstate = st
+    else
+        a.esp.order[#a.esp.order + 1] = st
+    end
+
+    local function oncharadded(character)
+        a.esp.reset(st)
+        if character then
+            a.esp.bind(st, character)
+        end
+    end
+
+    local function oncharremoving()
+        a.esp.reset(st)
+    end
+
+    st.conns[#st.conns + 1] = player.CharacterAdded:Connect(oncharadded)
+    st.conns[#st.conns + 1] = player.CharacterRemoving:Connect(oncharremoving)
+    if player.Character then
+        oncharadded(player.Character)
+    end
+end
+
+a.esp.refpos = function()
+    local st = a.esp.lstate
+    if st then
+        local part = st.rootpart
+        if part and part.Parent ~= nil then
+            return part.Position
+        end
+        part = st.head
+        if part and part.Parent ~= nil then
+            return part.Position
+        end
+    end
+    local camera = a.wsp.CurrentCamera
+    return camera and camera.CFrame.Position
+end
+
+a.esp.tickloc = function()
+    local st = a.esp.lstate
+    if not st then
+        return
+    end
+    local character = a.plr.Character
+    if character ~= st.character then
+        a.esp.reset(st)
+        if character then
+            a.esp.bind(st, character)
+        end
+    end
+    if a.esp.hud then
+        a.esp.hud(st, a.wsp:GetServerTimeNow())
+    end
+end
+
+a.esp.tickoth = function(dt)
+    a.esp.acc += dt
+    if a.esp.acc < a.esp.ivl then
+        return
+    end
+    a.esp.acc = 0
+    local position = a.esp.refpos()
+    if not position then
+        return
+    end
+    local servertime = a.wsp:GetServerTimeNow()
+    for index = #a.esp.order, 1, -1 do
+        local st = a.esp.order[index]
+        local player = st.player
+        if player.Parent == nil then
+            a.esp.remove(player)
+        else
+            local character = player.Character
+            if character ~= st.character then
+                a.esp.reset(st)
+                if character then
+                    a.esp.bind(st, character)
+                end
+            end
+            if st.character then
+                local now = os.clock()
+                local verify = now >= st.verifyat
+                if verify then
+                    st.verifyat = now + a.esp.vivl
+                end
+                a.esp.refresh(st, position, servertime, verify)
+            end
+        end
+    end
+end
+
+for _, player in ipairs(a.pls:GetPlayers()) do
+    a.esp.add(player)
+end
+
+a.esp.conns[#a.esp.conns + 1] = a.pls.PlayerAdded:Connect(a.esp.add)
+a.esp.conns[#a.esp.conns + 1] = a.pls.PlayerRemoving:Connect(a.esp.remove)
+a.esp.conns[#a.esp.conns + 1] = a.run.RenderStepped:Connect(a.esp.tickloc)
+a.esp.conns[#a.esp.conns + 1] = a.run.Heartbeat:Connect(a.esp.tickoth)
+
+task.spawn(a.esp.readsta)
+
+
+
+a.sta = {
+    hb = nil,
+    retryat = 0,
+    ctl = { active = false, maxstamina = 100, state = nil, hooked = false },
+}
+
+a.sta.findstate = function()
+    local gc = getgc(true)
+    for i = 1, #gc do
+        local v = gc[i]
+        if type(v) == "table" and type(rawget(v, "_stamina")) == "number" then
+            local ok, mt = pcall(getmetatable, v)
+            if ok and type(mt) == "table" and type(rawget(mt, "GetStamina")) == "function" then
+                return v
+            end
+        end
+    end
+    return nil
+end
+
+a.sta.findnet = function()
+    local gc = getgc(true)
+    for i = 1, #gc do
+        local v = gc[i]
+        if type(v) == "table" and type(rawget(v, "ReadEVENT_MovementSprintResponse")) == "function" and type(rawget(v, "ReadEVENT_MovementStaminaUpdate")) == "function" then
+            return v
+        end
+    end
+    return nil
+end
+
+a.sta.findstop = function(state)
+    local gc = getgc(true)
+    for i = 1, #gc do
+        local v = gc[i]
+        if type(v) == "function" then
+            local ok, ups = pcall(getupvalues, v)
+            if ok and #ups == 1 and type(ups[1]) == "table" and (state == nil or ups[1] == state) then
+                local okc, consts = pcall(getconstants, v)
+                if okc then
+                    local strings = 0
+                    local hit = false
+                    for j = 1, #consts do
+                        local c = consts[j]
+                        if type(c) == "string" then
+                            strings = strings + 1
+                            if c == "StopSprint" then
+                                hit = true
+                            end
+                        end
+                    end
+                    if hit and strings == 1 then
+                        local oki, info = pcall(debug.getinfo, v, "nS")
+                        if oki and info.numparams == 0 then
+                            return v
+                        end
+                    end
+                end
+            end
+        end
+    end
+    return nil
+end
+
+a.sta.hooks = function()
+    local ctl = a.sta.ctl
+    if ctl.hooked == true then
+        return true
+    end
+    local state = ctl.state
+    local net = nil
+    local needstop = type(hookfunction) == "function"
+    local listener = nil
+
+    local gc = getgc(true)
+    for i = 1, #gc do
+        local v = gc[i]
+        local tv = type(v)
+        if tv == "table" then
+            if state == nil and type(rawget(v, "_stamina")) == "number" then
+                local ok, mt = pcall(getmetatable, v)
+                if ok and type(mt) == "table" and type(rawget(mt, "GetStamina")) == "function" then
+                    state = v
+                end
+            end
+            if net == nil and type(rawget(v, "ReadEVENT_MovementSprintResponse")) == "function" and type(rawget(v, "ReadEVENT_MovementStaminaUpdate")) == "function" then
+                net = v
+            end
+        elseif needstop and listener == nil and tv == "function" then
+            local ok, ups = pcall(getupvalues, v)
+            if ok and #ups == 1 and type(ups[1]) == "table" and (state == nil or ups[1] == state) then
+                local okc, consts = pcall(getconstants, v)
+                if okc then
+                    local strings = 0
+                    local hit = false
+                    for j = 1, #consts do
+                        local c = consts[j]
+                        if type(c) == "string" then
+                            strings = strings + 1
+                            if c == "StopSprint" then
+                                hit = true
+                            end
+                        end
+                    end
+                    if hit and strings == 1 then
+                        local oki, info = pcall(debug.getinfo, v, "nS")
+                        if oki and info.numparams == 0 then
+                            listener = v
+                        end
+                    end
+                end
+            end
+        end
+        if (state ~= nil or ctl.state ~= nil) and net ~= nil and (not needstop or listener ~= nil) then
+            break
+        end
+    end
+
+    if state == nil then
+        state = ctl.state
+    end
+    if net == nil then
+        return false
+    end
+    local originalresponse = rawget(net, "ReadEVENT_MovementSprintResponse")
+    local originalupdate = rawget(net, "ReadEVENT_MovementStaminaUpdate")
+    if type(originalresponse) ~= "function" or type(originalupdate) ~= "function" then
+        return false
+    end
+    local maxstamina = ctl.maxstamina
+    local responsehook = newcclosure(function()
+        local payload = originalresponse()
+        if ctl.active == true and type(payload) == "table" then
+            payload.CanSprint = 1
+            payload.Stamina = ctl.maxstamina
+        end
+        return payload
+    end)
+    local updatehook = newcclosure(function()
+        local value = originalupdate()
+        if ctl.active == true then
+            if type(value) == "number" and value > ctl.maxstamina then
+                ctl.maxstamina = value
+            end
+            return ctl.maxstamina
+        end
+        return value
+    end)
+    if not pcall(rawset, net, "ReadEVENT_MovementSprintResponse", responsehook) then
+        return false
+    end
+    if not pcall(rawset, net, "ReadEVENT_MovementStaminaUpdate", updatehook) then
+        pcall(rawset, net, "ReadEVENT_MovementSprintResponse", originalresponse)
+        return false
+    end
+    if needstop and listener ~= nil then
+        local origlst = nil
+        local ok = pcall(function()
+            origlst = hookfunction(listener, newcclosure(function(...)
+                if ctl.active == true then
+                    return
+                end
+                if origlst ~= nil then
+                    return origlst(...)
+                end
+            end))
+        end)
+        if not ok then
+            origlst = nil
+        end
+    end
+    ctl.maxstamina = maxstamina
+    ctl.state = state
+    ctl.hooked = true
+    return true
+end
+
+a.sta.enable = function()
+    if not a.sta.hooks() then
+        return
+    end
+    local sta = a.sta
+    local ctl = sta.ctl
+    ctl.active = true
+    if sta.hb == nil then
+        sta.hb = a.run.Heartbeat:Connect(function()
+            if ctl.active ~= true then
+                return
+            end
+            local st = ctl.state
+            if st == nil then
+                local now = os.clock()
+                if now >= sta.retryat then
+                    sta.retryat = now + 2
+                    st = sta.findstate()
+                    ctl.state = st
+                end
+                if st == nil then
+                    return
+                end
+            end
+            local current = rawget(st, "_stamina")
+            if type(current) == "number" and current > ctl.maxstamina then
+                ctl.maxstamina = current
+            elseif current ~= ctl.maxstamina then
+                rawset(st, "_stamina", ctl.maxstamina)
+            end
+        end)
+    end
+end
+
+a.sta.disable = function()
+    a.sta.ctl.active = false
+    if a.sta.hb ~= nil then
+        a.sta.hb:Disconnect()
+        a.sta.hb = nil
+    end
+end
+
+
+a.qz = {
+    dead = true,
+    want = false,
+    tokn = 0,
+    remote = nil,
+    session = nil,
+    sessions = 0,
+    conns = {},
+    offerat = {},
+    answers = {},
+    dirty = false,
+    loaded = false,
+    statefile = "ClassQuizAutoState.json",
+    scitap = 0.2,
+    scimargin = 0.5,
+    subjkeys = {
+        Maths = true,
+        Science = true,
+        Japanese = true,
+        English = true,
+        History = true,
+        PE = true,
+        Art = true,
+        Music = true,
+    },
+    keytosubj = {
+        ClassMaths = "Maths",
+        ClassScience = "Science",
+        ClassJapanese = "Japanese",
+        ClassEnglish = "English",
+        ClassHistory = "History",
+        ClassPE = "PE",
+        ClassArt = "Art",
+        ClassMusic = "Music",
+    },
+    inlkeys = {
+        "Answer",
+        "Correct",
+        "Right",
+        "CorrectAnswer",
+        "AnswerIndex",
+        "CorrectIndex",
+        "Solution",
+        "Ans",
+    },
+    glyphs = {
+        ["０"] = "0",
+        ["１"] = "1",
+        ["２"] = "2",
+        ["３"] = "3",
+        ["４"] = "4",
+        ["５"] = "5",
+        ["６"] = "6",
+        ["７"] = "7",
+        ["８"] = "8",
+        ["９"] = "9",
+        ["＋"] = "+",
+        ["－"] = "-",
+        ["＊"] = "*",
+        ["×"] = "*",
+        ["✕"] = "*",
+        ["✖"] = "*",
+        ["∗"] = "*",
+        ["·"] = "*",
+        ["⋅"] = "*",
+        ["∙"] = "*",
+        ["／"] = "/",
+        ["÷"] = "/",
+        ["∕"] = "/",
+        ["∶"] = "/",
+        ["："] = "/",
+        ["−"] = "-",
+        ["–"] = "-",
+        ["—"] = "-",
+        ["‐"] = "-",
+        ["‑"] = "-",
+        ["‒"] = "-",
+        ["﹣"] = "-",
+        ["（"] = "(",
+        ["）"] = ")",
+        ["［"] = "(",
+        ["］"] = ")",
+        ["＝"] = "=",
+        ["？"] = "?",
+        ["，"] = ",",
+        ["、"] = ",",
+        ["．"] = ".",
+        ["。"] = ".",
+        ["　"] = " ",
+        ["½"] = "(1/2)",
+        ["¼"] = "(1/4)",
+        ["¾"] = "(3/4)",
+        ["⅓"] = "(1/3)",
+        ["⅔"] = "(2/3)",
+        ["⅛"] = "(1/8)",
+        ["⅜"] = "(3/8)",
+        ["⅝"] = "(5/8)",
+        ["⅞"] = "(7/8)",
+        ["⅕"] = "(1/5)",
+        ["⅖"] = "(2/5)",
+        ["⅗"] = "(3/5)",
+        ["⅘"] = "(4/5)",
+        ["⅙"] = "(1/6)",
+        ["⅚"] = "(5/6)",
+    },
+    wordops = {
+        { "multipliedby", "*" },
+        { "multiplied", "*" },
+        { "multiply", "*" },
+        { "dividedby", "/" },
+        { "divided", "/" },
+        { "divide", "/" },
+        { "takeaway", "-" },
+        { "subtract", "-" },
+        { "minus", "-" },
+        { "addedto", "+" },
+        { "add", "+" },
+        { "plus", "+" },
+        { "sumof", "+" },
+        { "times", "*" },
+        { "product", "*" },
+    },
+}
+
+a.qz.ntext = function(text)
+    if text == nil then
+        return ""
+    end
+    local s = string.lower(tostring(text))
+    s = s:gsub("%s+", " ")
+    s = s:gsub("^%s+", "")
+    s = s:gsub("%s+$", "")
+    s = s:gsub("[%?%.%!%,%:%;]+$", "")
+    s = s:gsub("%s+$", "")
+    return s
+end
+
+a.qz.nchoices = function(raw)
+    local choices = {}
+    if type(raw) ~= "table" then
+        return choices, 0
+    end
+    local count = 0
+    for k in pairs(raw) do
+        local n = tonumber(k)
+        if n and n >= 1 and n == math.floor(n) and n <= 32 and n > count then
+            count = n
+        end
+    end
+    for i = 1, count do
+        local v = raw[i]
+        if v ~= nil then
+            if type(v) == "table" then
+                local t = v.Text
+                if type(t) ~= "string" then
+                    t = v.Label
+                end
+                if type(t) ~= "string" then
+                    t = tostring(v)
+                end
+                choices[i] = t
+            else
+                choices[i] = tostring(v)
+            end
+        end
+    end
+    return choices, count
+end
+
+a.qz.mapglyphs = function(text)
+    local s = tostring(text)
+    local ok, mapped = pcall(function()
+        local parts = {}
+        for _, code in utf8.codes(s) do
+            local ch = utf8.char(code)
+            parts[#parts + 1] = a.qz.glyphs[ch] or ch
+        end
+        return table.concat(parts)
+    end)
+    if ok and type(mapped) == "string" then
+        return mapped
+    end
+    return s
+end
+
+a.qz.evalexpr = function(text)
+    if text == nil then
+        return nil
+    end
+    local s = string.lower(tostring(text))
+    s = s:gsub("%s+", "")
+    if s == "" then
+        return nil
+    end
+    if s:find("[^%d%.%+%-%*/%^%(%)]") then
+        return nil
+    end
+    local pos = 1
+    local len = #s
+    local parseexpr
+    local function peek()
+        return s:sub(pos, pos)
+    end
+    local function parsenum()
+        local startpos = pos
+        local seendot = false
+        while pos <= len do
+            local c = s:sub(pos, pos)
+            if c:match("%d") then
+                pos = pos + 1
+            elseif c == "." and not seendot then
+                seendot = true
+                pos = pos + 1
+            else
+                break
+            end
+        end
+        if startpos == pos then
+            return nil
+        end
+        return tonumber(s:sub(startpos, pos - 1))
+    end
+    local function parseatom()
+        local c = peek()
+        if c == "(" then
+            pos = pos + 1
+            local v = parseexpr()
+            if v == nil or peek() ~= ")" then
+                return nil
+            end
+            pos = pos + 1
+            return v
+        elseif c == "-" then
+            pos = pos + 1
+            local v = parseatom()
+            if v == nil then
+                return nil
+            end
+            return -v
+        elseif c == "+" then
+            pos = pos + 1
+            return parseatom()
+        end
+        return parsenum()
+    end
+    local function parsepower()
+        local v = parseatom()
+        if v == nil then
+            return nil
+        end
+        while peek() == "^" do
+            pos = pos + 1
+            local r = parseatom()
+            if r == nil then
+                return nil
+            end
+            v = v ^ r
+            if v ~= v or v == math.huge or v == -math.huge then
+                return nil
+            end
+        end
+        return v
+    end
+    local function parseterm()
+        local v = parsepower()
+        if v == nil then
+            return nil
+        end
+        while true do
+            local c = peek()
+            if c == "*" or c == "/" then
+                pos = pos + 1
+                local r = parsepower()
+                if r == nil then
+                    return nil
+                end
+                if c == "*" then
+                    v = v * r
+                else
+                    if r == 0 then
+                        return nil
+                    end
+                    v = v / r
+                end
+            else
+                break
+            end
+        end
+        return v
+    end
+    parseexpr = function()
+        local v = parseterm()
+        if v == nil then
+            return nil
+        end
+        while true do
+            local c = peek()
+            if c == "+" or c == "-" then
+                pos = pos + 1
+                local r = parseterm()
+                if r == nil then
+                    return nil
+                end
+                if c == "+" then
+                    v = v + r
+                else
+                    v = v - r
+                end
+            else
+                break
+            end
+        end
+        return v
+    end
+    local value = parseexpr()
+    if value == nil or pos <= len then
+        return nil
+    end
+    if value ~= value or value == math.huge or value == -math.huge then
+        return nil
+    end
+    return value
+end
+
+a.qz.solvemiss = function(pattern, known)
+    local x, op = pattern:match("^(.-)([%+%-%*/%^])$")
+    if x and x ~= "" then
+        local av = a.qz.evalexpr(x)
+        if av == nil then
+            return nil
+        end
+        if op == "+" then
+            return known - av
+        end
+        if op == "-" then
+            return av - known
+        end
+        if op == "*" then
+            if av == 0 then
+                return nil
+            end
+            return known / av
+        end
+        if op == "/" then
+            if known == 0 then
+                return nil
+            end
+            return av / known
+        end
+        return nil
+    end
+    local op2, y = pattern:match("^([%+%-%*/%^])(.+)$")
+    if y and y ~= "" then
+        local bv = a.qz.evalexpr(y)
+        if bv == nil then
+            return nil
+        end
+        if op2 == "+" then
+            return known - bv
+        end
+        if op2 == "-" then
+            return known + bv
+        end
+        if op2 == "*" then
+            if bv == 0 then
+                return nil
+            end
+            return known / bv
+        end
+        if op2 == "/" then
+            return known * bv
+        end
+        return nil
+    end
+    return nil
+end
+
+a.qz.solvearith = function(s)
+    local eq = s:find("=", 1, true)
+    if not eq then
+        return a.qz.evalexpr(s:gsub("%?", ""))
+    end
+    local left = s:sub(1, eq - 1)
+    local right = s:sub(eq + 1)
+    local lq = left:find("?", 1, true) ~= nil or left:match("^%s*$") ~= nil
+    local rq = right:find("?", 1, true) ~= nil or right:match("^%s*$") ~= nil
+    if lq ~= rq then
+        local patternside
+        local knownside
+        if lq then
+            patternside = left
+            knownside = right
+        else
+            patternside = right
+            knownside = left
+        end
+        local known = a.qz.evalexpr(knownside)
+        if known == nil then
+            return nil
+        end
+        local rest = patternside:gsub("%?", ""):gsub("%s+", "")
+        if rest == "" then
+            return known
+        end
+        return a.qz.solvemiss(rest, known)
+    end
+    local lv = a.qz.evalexpr(left)
+    if lv ~= nil then
+        return lv
+    end
+    return a.qz.evalexpr(right)
+end
+
+a.qz.evalmath = function(text)
+    if text == nil then
+        return nil
+    end
+    local s = string.lower(a.qz.mapglyphs(tostring(text)))
+    s = s:gsub(",", "")
+    s = s:gsub("x", "*")
+    return a.qz.solvearith(s)
+end
+
+a.qz.evalword = function(text)
+    if text == nil then
+        return nil
+    end
+    local s = string.lower(a.qz.mapglyphs(tostring(text)))
+    s = s:gsub(",", "")
+    s = s:gsub("%s+", "")
+    s = s:gsub("percent", "%%")
+    s = s:gsub("x", "*")
+    local pct, base = s:match("(%d+%.?%d*)%%of(%d+%.?%d*)")
+    if pct and base then
+        local p = tonumber(pct)
+        local b = tonumber(base)
+        if p and b then
+            return p / 100 * b
+        end
+    end
+    for _, pair in ipairs(a.qz.wordops) do
+        s = s:gsub(pair[1], pair[2])
+    end
+    s = s:gsub("[^%d%.%+%-%*/%^%(%)%?=]", "")
+    if s == "" then
+        return nil
+    end
+    return a.qz.solvearith(s)
+end
+
+a.qz.choicevals = function(text)
+    local out = {}
+    if text == nil then
+        return out
+    end
+    local s = a.qz.mapglyphs(tostring(text))
+    s = s:gsub(",", "")
+    local haspercent = s:find("%%") ~= nil
+    local value = nil
+    local whole, num, den = s:match("(%d+)%s+(%d+)%s*/%s*(%d+)")
+    if whole then
+        local wn = tonumber(whole)
+        local nn = tonumber(num)
+        local dn = tonumber(den)
+        if wn and nn and dn and dn ~= 0 then
+            value = wn + nn / dn
+        end
+    end
+    if value == nil then
+        if not s:match("%d+%s+%d+%s*/%s*%d+") then
+            value = a.qz.evalexpr(s)
+        end
+    end
+    if value == nil then
+        value = a.qz.evalexpr(s:gsub("[^%d%.%+%-%*/%^%(%)%s]", ""))
+    end
+    if value == nil then
+        local sign, digits = s:match("([%+%-]?)%s*(%d+%.?%d*)")
+        if digits and digits ~= "" then
+            local n = tonumber(digits)
+            if n then
+                if sign == "-" then
+                    n = -n
+                end
+                value = n
+            end
+        end
+    end
+    if value == nil then
+        return out
+    end
+    out[#out + 1] = value
+    if haspercent then
+        out[#out + 1] = value / 100
+    end
+    return out
+end
+
+a.qz.choicenum = function(text)
+    local values = a.qz.choicevals(text)
+    return values[1]
+end
+
+a.qz.matchnum = function(value, choices, count)
+    local exactidx = nil
+    local exactcount = 0
+    local looseidx = nil
+    local loosecount = 0
+    local loselimit = math.max(0.05, math.abs(value) * 0.01)
+    for i = 1, count do
+        local text = choices[i]
+        if text ~= nil then
+            local values = a.qz.choicevals(text)
+            local isexact = false
+            local isloose = false
+            for _, n in ipairs(values) do
+                local delta = math.abs(n - value)
+                if delta <= 0.005 then
+                    isexact = true
+                elseif delta <= loselimit then
+                    isloose = true
+                end
+            end
+            if isexact then
+                exactcount = exactcount + 1
+                if exactcount == 1 then
+                    exactidx = i
+                end
+            elseif isloose then
+                loosecount = loosecount + 1
+                if loosecount == 1 then
+                    looseidx = i
+                end
+            end
+        end
+    end
+    if exactcount == 1 then
+        return exactidx
+    end
+    if exactcount == 0 and loosecount == 1 then
+        return looseidx
+    end
+    return nil
+end
+
+a.qz.loadstate = function()
+    if a.qz.loaded then
+        return
+    end
+    a.qz.loaded = true
+    if type(isfile) ~= "function" or type(readfile) ~= "function" then
+        return
+    end
+    local ok, exists = pcall(isfile, a.qz.statefile)
+    if not ok or not exists then
+        return
+    end
+    local ok2, content = pcall(readfile, a.qz.statefile)
+    if not ok2 or type(content) ~= "string" or #content == 0 then
+        return
+    end
+    local ok3, data = pcall(function()
+        return a.htp:JSONDecode(content)
+    end)
+    if not ok3 or type(data) ~= "table" then
+        return
+    end
+    if type(data.answers) == "table" then
+        for k, v in pairs(data.answers) do
+            if type(k) == "string" and type(v) == "string" then
+                a.qz.answers[k] = v
+            end
+        end
+    end
+end
+
+a.qz.savestate = function()
+    if not a.qz.dirty then
+        return
+    end
+    a.qz.dirty = false
+    if type(writefile) ~= "function" then
+        return
+    end
+    local ok, encoded = pcall(function()
+        return a.htp:JSONEncode({ answers = a.qz.answers })
+    end)
+    if ok and type(encoded) == "string" then
+        pcall(writefile, a.qz.statefile, encoded)
+    end
+end
+
+a.qz.findchoice = function(choices, count, cachedtext)
+    local target = a.qz.ntext(cachedtext)
+    if target == "" then
+        return nil
+    end
+    local found = nil
+    for i = 1, count do
+        if choices[i] and a.qz.ntext(choices[i]) == target then
+            if found ~= nil then
+                return nil
+            end
+            found = i
+        end
+    end
+    return found
+end
+
+a.qz.detectinline = function(question, choices, count)
+    for _, name in ipairs(a.qz.inlkeys) do
+        local v = question[name]
+        if v ~= nil then
+            if type(v) == "number" then
+                local idx = math.floor(v)
+                if idx == v and idx >= 1 and idx <= count then
+                    return idx
+                end
+            elseif type(v) == "string" then
+                local n = tonumber(v)
+                if n and n == math.floor(n) and n >= 1 and n <= count then
+                    return n
+                end
+                local target = a.qz.ntext(v)
+                local found = nil
+                for i = 1, count do
+                    if choices[i] and a.qz.ntext(choices[i]) == target then
+                        if found ~= nil then
+                            found = false
+                            break
+                        end
+                        found = i
+                    end
+                end
+                if found then
+                    return found
+                end
+            end
+        end
+    end
+    local raw = question.Choices
+    if type(raw) == "table" then
+        for i = 1, count do
+            local c = raw[i]
+            if type(c) == "table" and (c.Correct == true or c.Ok == true or c.Right == true) then
+                return i
+            end
+        end
+    end
+    return nil
+end
+
+a.qz.resolveinl = function(question, choices, count)
+    for _, name in ipairs(a.qz.inlkeys) do
+        local v = question[name]
+        if v ~= nil then
+            if type(v) == "number" then
+                local byvalue = a.qz.matchnum(v, choices, count)
+                if byvalue then
+                    return byvalue
+                end
+                local idx = math.floor(v)
+                if idx == v and idx >= 1 and idx <= count then
+                    return idx
+                end
+            elseif type(v) == "string" then
+                local n = tonumber(v)
+                if n then
+                    local byvalue = a.qz.matchnum(n, choices, count)
+                    if byvalue then
+                        return byvalue
+                    end
+                    local idx = math.floor(n)
+                    if idx == n and idx >= 1 and idx <= count then
+                        return idx
+                    end
+                else
+                    local target = a.qz.ntext(v)
+                    local found = nil
+                    for i = 1, count do
+                        if choices[i] and a.qz.ntext(choices[i]) == target then
+                            if found ~= nil then
+                                found = false
+                                break
+                            end
+                            found = i
+                        end
+                    end
+                    if found then
+                        return found
+                    end
+                end
+            end
+        end
+    end
+    local raw = question.Choices
+    if type(raw) == "table" then
+        for i = 1, count do
+            local c = raw[i]
+            if type(c) == "table" and (c.Correct == true or c.Ok == true or c.Right == true) then
+                return i
+            end
+        end
+    end
+    return nil
+end
+
+a.qz.storeans = function(question, choices, index)
+    if type(question) ~= "table" or type(choices) ~= "table" then
+        return false
+    end
+    local key = a.qz.ntext(question.Text)
+    if key == "" then
+        return false
+    end
+    local text = choices[index]
+    if type(text) ~= "string" or text == "" then
+        return false
+    end
+    if a.qz.answers[key] == text then
+        return false
+    end
+    a.qz.answers[key] = text
+    a.qz.dirty = true
+    a.qz.savestate()
+    return true
+end
+
+a.qz.resolveans = function(s, question, choices, count)
+    if s.subject == "Maths" then
+        local value = a.qz.evalmath(question.Text)
+        if value == nil then
+            value = a.qz.evalword(question.Text)
+        end
+        if value ~= nil then
+            local idx = a.qz.matchnum(value, choices, count)
+            if idx then
+                return idx, "算术计算"
+            end
+        end
+        local inline = a.qz.resolveinl(question, choices, count)
+        if inline then
+            return inline, "题目数据"
+        end
+    else
+        local inline = a.qz.detectinline(question, choices, count)
+        if inline then
+            return inline, "题目数据"
+        end
+    end
+    local key = a.qz.ntext(question.Text)
+    if key ~= "" then
+        local cached = a.qz.answers[key]
+        if cached then
+            local idx = a.qz.findchoice(choices, count, cached)
+            if idx then
+                return idx, "本地记录"
+            end
+        end
+    end
+    return nil, nil
+end
+
+a.qz.fire = function(name, payload)
+    if a.qz.dead or not a.qz.remote then
+        return
+    end
+    pcall(function()
+        if payload == nil then
+            a.qz.remote:FireServer(name)
+        else
+            a.qz.remote:FireServer(name, payload)
+        end
+    end)
+end
+
+a.qz.resend = function(s, q, c, token)
+    task.delay(2.4, function()
+        if a.qz.dead or a.qz.session ~= s then
+            return
+        end
+        local w = s.wait
+        if not w or w.token ~= token then
+            return
+        end
+        if w.attempts >= 3 then
+            s.wait = nil
+            s.ok[q] = nil
+            a.qz.advance(s, q)
+            return
+        end
+        w.attempts = w.attempts + 1
+        a.qz.fire("Pick", { Q = q, C = c })
+        a.qz.resend(s, q, c, token)
+    end)
+end
+
+a.qz.sendpick = function(s, q, c, kind)
+    s.token = s.token + 1
+    local token = s.token
+    s.wait = { q = q, c = c, kind = kind, attempts = 1, token = token }
+    a.qz.fire("Pick", { Q = q, C = c })
+    a.qz.resend(s, q, c, token)
+end
+
+a.qz.advance = function(s, q)
+    if a.qz.dead or a.qz.session ~= s or s.mode ~= "paper" then
+        return
+    end
+    if s.index ~= q then
+        return
+    end
+    if q >= s.total then
+        a.qz.finish(s)
+        return
+    end
+    s.wait = nil
+    s.token = s.token + 1
+    local token = s.token
+    task.delay(0.17, function()
+        if a.qz.dead or a.qz.session ~= s then
+            return
+        end
+        if s.token ~= token then
+            return
+        end
+        a.qz.ask(s, q + 1)
+    end)
+end
+
+a.qz.ask = function(s, q)
+    if a.qz.dead or a.qz.session ~= s or s.mode ~= "paper" then
+        return
+    end
+    s.index = q
+    local question = s.questions[q]
+    if type(question) ~= "table" then
+        s.ok[q] = nil
+        a.qz.advance(s, q)
+        return
+    end
+    local choices, count = a.qz.nchoices(question.Choices)
+    local idx = a.qz.resolveans(s, question, choices, count)
+    if idx and idx >= 1 and idx <= count then
+        a.qz.sendpick(s, q, idx, "known")
+        return
+    end
+    s.ok[q] = nil
+    a.qz.advance(s, q)
+end
+
+a.qz.finish = function(s)
+    if a.qz.dead or a.qz.session ~= s or s.mode ~= "paper" then
+        return
+    end
+    if s.handed then
+        return
+    end
+    s.handed = true
+    s.wait = nil
+    s.token = s.token + 1
+    task.delay(0.25, function()
+        if a.qz.dead or a.qz.session ~= s then
+            return
+        end
+        a.qz.fire("Hand", nil)
+    end)
+end
+
+a.qz.hchecked = function(s, payload)
+    local q = tonumber(payload.Q)
+    if not q or q < 1 or q > s.total then
+        return
+    end
+    local w = s.wait
+    if not w or w.q ~= q then
+        return
+    end
+    if payload.Pick ~= nil then
+        local echoed = tonumber(payload.Pick)
+        if echoed ~= nil and echoed ~= w.c then
+            return
+        end
+    end
+    local correct = payload.Ok == true
+    local right = tonumber(payload.Right)
+    s.wait = nil
+    s.ok[q] = correct and true or nil
+    local question = s.questions[q]
+    local choices, count = nil, 0
+    if type(question) == "table" then
+        choices, count = a.qz.nchoices(question.Choices)
+    end
+    if question and choices and right and right >= 1 and right <= count and choices[right] then
+        a.qz.storeans(question, choices, right)
+    end
+    a.qz.advance(s, q)
+end
+
+a.qz.hrecipe = function(s, payload)
+    local round = tonumber(payload.Round) or 1
+    local recipe = payload.Recipe
+    if type(recipe) ~= "table" or #recipe == 0 then
+        return
+    end
+    if s.answeredround == round then
+        return
+    end
+    s.answeredround = round
+    s.round = round
+    local reveal = tonumber(s.data.RevealSeconds) or 5
+    local recipelen = tonumber(s.data.RecipeLength) or #recipe
+    local waitsecs = reveal + recipelen * a.qz.scitap + a.qz.scimargin
+    s.token = s.token + 1
+    local token = s.token
+    task.delay(waitsecs, function()
+        if a.qz.dead or a.qz.session ~= s then
+            return
+        end
+        if s.token ~= token then
+            return
+        end
+        local order = {}
+        for i = 1, #recipe do
+            order[i] = recipe[i]
+        end
+        a.qz.fire("Answer", { Round = round, Order = order })
+    end)
+end
+
+a.qz.hgraded = function(s, payload)
+    local round = tonumber(payload.Round) or s.round or 1
+    local correct = payload.Ok == true
+    s.gradedround = round
+    local total = s.total or 3
+    if round < total then
+        task.delay(2.9, function()
+            if a.qz.dead or a.qz.session ~= s then
+                return
+            end
+            if s.answeredround == round and s.gradedround == round then
+                s.gradedround = nil
+                a.qz.fire("Next", nil)
+            end
+        end)
+    end
+end
+
+a.qz.hstart = function(payload)
+    if type(payload) ~= "table" then
+        return
+    end
+    if type(payload.Key) == "string" and a.qz.keytosubj[payload.Key] == nil then
+        return
+    end
+    local subject = payload.Subject
+    if type(subject) ~= "string" then
+        subject = a.qz.keytosubj[payload.Key]
+    end
+    if type(subject) ~= "string" or not a.qz.subjkeys[subject] then
+        return
+    end
+    a.qz.sessions = a.qz.sessions + 1
+    local s = {
+        id = a.qz.sessions,
+        subject = subject,
+        data = payload,
+        token = 0,
+        ok = {},
+        index = 0,
+        total = 0,
+        handed = false,
+    }
+    if subject == "Science" then
+        s.mode = "science"
+        s.total = tonumber(payload.Rounds) or 3
+        s.round = 0
+        s.answeredround = nil
+        s.gradedround = nil
+    else
+        s.mode = "paper"
+        local rawq = payload.Questions
+        local questions = {}
+        local maxidx = 0
+        if type(rawq) == "table" then
+            for k in pairs(rawq) do
+                local n = tonumber(k)
+                if n and n >= 1 and n == math.floor(n) and n > maxidx then
+                    maxidx = n
+                end
+            end
+            for i = 1, maxidx do
+                questions[i] = rawq[i]
+            end
+        end
+        s.questions = questions
+        s.total = maxidx
+    end
+    a.qz.session = s
+    local begins = tonumber(payload.Begins)
+    local begdelay = 0.15
+    if begins then
+        local delta = begins - workspace:GetServerTimeNow()
+        if delta > 0 then
+            begdelay = delta + 0.12
+        end
+    end
+    s.token = s.token + 1
+    local token = s.token
+    task.delay(begdelay, function()
+        if a.qz.dead or a.qz.session ~= s then
+            return
+        end
+        if s.token ~= token then
+            return
+        end
+        a.qz.fire("Begin", nil)
+        if s.mode ~= "paper" then
+            return
+        end
+        if s.total <= 0 then
+            a.qz.finish(s)
+            return
+        end
+        task.delay(0.2, function()
+            if a.qz.dead or a.qz.session ~= s then
+                return
+            end
+            if s.token ~= token then
+                return
+            end
+            a.qz.ask(s, 1)
+        end)
+    end)
+end
+
+a.qz.hupdate = function(payload)
+    if type(payload) ~= "table" then
+        return
+    end
+    local s = a.qz.session
+    if not s then
+        return
+    end
+    if s.mode == "paper" then
+        if payload.Kind == "Checked" then
+            a.qz.hchecked(s, payload)
+        end
+    elseif s.mode == "science" then
+        if payload.Kind == "Recipe" then
+            a.qz.hrecipe(s, payload)
+        elseif payload.Kind == "Graded" then
+            a.qz.hgraded(s, payload)
+        end
+    end
+end
+
+a.qz.learnkey = function(s, keydata)
+    if type(keydata) ~= "table" or type(s.questions) ~= "table" then
+        return 0
+    end
+    local learned = 0
+    for q, question in ipairs(s.questions) do
+        if type(question) == "table" then
+            local choices, count = a.qz.nchoices(question.Choices)
+            local v = keydata[q]
+            local idx = nil
+            if type(v) == "number" then
+                local n = math.floor(v)
+                if n == v and n >= 1 and n <= count then
+                    idx = n
+                end
+            elseif type(v) == "string" then
+                idx = a.qz.findchoice(choices, count, v)
+                if not idx then
+                    local n = tonumber(v)
+                    if n and n == math.floor(n) and n >= 1 and n <= count then
+                        idx = n
+                    end
+                end
+            end
+            if idx and choices[idx] then
+                if a.qz.storeans(question, choices, idx) then
+                    learned = learned + 1
+                end
+            end
+        end
+    end
+    return learned
+end
+
+a.qz.hend = function(payload)
+    local s = a.qz.session
+    a.qz.session = nil
+    if type(payload) == "table" then
+        if s and s.mode == "paper" then
+            local keydata = payload.Key
+            if type(keydata) ~= "table" then
+                keydata = payload.Answers
+            end
+            if type(keydata) == "table" then
+                a.qz.learnkey(s, keydata)
+            end
+        end
+    end
+    a.qz.savestate()
+end
+
+a.qz.onevent = function(eventname, payload)
+    if a.qz.dead then
+        return
+    end
+    if eventname == "Offer" then
+        if type(payload) == "table" and type(payload.Subject) == "string" and a.qz.subjkeys[payload.Subject] then
+            if a.qz.session == nil then
+                local now = os.clock()
+                local last = a.qz.offerat[payload.Subject]
+                if not last or now - last > 2 then
+                    a.qz.offerat[payload.Subject] = now
+                    a.qz.fire("QuizTake", { Subject = payload.Subject })
+                end
+            end
+        end
+    elseif eventname == "Start" then
+        a.qz.hstart(payload)
+    elseif eventname == "Update" then
+        a.qz.hupdate(payload)
+    elseif eventname == "End" then
+        a.qz.hend(payload)
+    end
+end
+
+a.qz.setup = function()
+    a.qz.want = true
+    a.qz.tokn = a.qz.tokn + 1
+    local token = a.qz.tokn
+    if not a.qz.remote then
+        local remotesfolder = a.rst:WaitForChild("Remotes", 30)
+        if remotesfolder then
+            a.qz.remote = remotesfolder:WaitForChild("Minigame", 30)
+        end
+        if not a.qz.remote then
+            a.qz.want = false
+            return
+        end
+    end
+    if a.qz.tokn ~= token or not a.qz.want then
+        return
+    end
+    a.qz.dead = false
+    a.qz.loadstate()
+    a.qz.conns[#a.qz.conns + 1] = a.qz.remote.OnClientEvent:Connect(function(eventname, payload)
+        if a.qz.dead then
+            return
+        end
+        pcall(a.qz.onevent, eventname, payload)
+    end)
+end
+
+a.qz.teardown = function()
+    a.qz.want = false
+    a.qz.dead = true
+    a.qz.session = nil
+    for _, conn in ipairs(a.qz.conns) do
+        pcall(function()
+            conn:Disconnect()
+        end)
+    end
+    table.clear(a.qz.conns)
+    a.qz.savestate()
+end
+
+
+
+a.pf = {
+    margin = 2,
+    cone = 0.2,
+    dedupe = 0.12,
+    windm1 = 0.35,
+    windm2 = 0.35,
+    windspec = 0.35,
+    blkrel = 0.55,
+    blkcd = 0.15,
+    dgcd = 0.3,
+    blkdist = 15,
+    dgdist = 15,
+    pwin = 0.125,
+    mode = nil,
+    active = false,
+    blkon = false,
+    dgon = false,
+    live = false,
+    conns = {},
+    animconns = {},
+    queue = {},
+    hb = nil,
+    releaseat = nil,
+    maps = setmetatable({}, { __mode = "k" }),
+    building = setmetatable({}, { __mode = "k" }),
+    bound = setmetatable({}, { __mode = "k" }),
+    lastat = setmetatable({}, { __mode = "k" }),
+    router = { registered = false, windup = nil, hit = nil },
+    excl = {
+        "ehit", "dodge", "victim", "success", "miss", "idle", "walk", "block",
+        "ring", "stance", "aura", "carried", "grabb", "carry", "blur", "trail", "dash", "transmit"
+    },
+    hitev = {
+        "M1Hit", "M1Blocked", "M1GuardBroken", "M1PerfectBlocked",
+        "M2Hit", "M2Blocked", "M2GuardBroken", "M2PerfectBlocked",
+        "GrappleHit", "GrappleDirtyHit", "GrappleDirtyGrappleHit",
+        "KureM2Slam", "WrestlingM2GrabStart", "WrestlingM2GrabEnd", "WrestlingM2SlamCrater",
+        "HakariBlackFlashHit", "CQCCounterHit", "StyleCounterHit", "WingChunCounterHit"
+    },
+}
+
+a.pf.rayp = RaycastParams.new()
+a.pf.rayp.FilterType = Enum.RaycastFilterType.Exclude
+a.pf.rayp.RespectCanCollide = true
+
+a.pf.rng = function()
+    if a.pf.mode == "dodge" then
+        return a.pf.dgdist
+    end
+    return a.pf.blkdist
+end
+
+a.pf.findmod = function(path)
+    local node = a.rst
+    for i = 1, #path do
+        local child = node:FindFirstChild(path[i])
+        if not child then
+            return nil
+        end
+        node = child
+    end
+    if node and node:IsA("ModuleScript") then
+        return node
+    end
+    return nil
+end
+
+a.pf.req = function(path)
+    local module = a.pf.findmod(path)
+    if not module then
+        return nil
+    end
+    local ok, result = pcall(require, module)
+    if ok and typeof(result) == "table" then
+        return result
+    end
+    return nil
+end
+
+a.pf.blkmod = a.pf.req({ "CombatSystemClient", "Combat", "Base", "Block" })
+a.pf.evmod = a.pf.req({ "CombatSystemClient", "Combat", "Base", "Evasive" })
+a.pf.animut = a.pf.req({ "Shared", "Utils", "CombatAnimationUtils" })
+a.pf.awakut = a.pf.req({ "Shared", "Utils", "CombatAwakenedUtils" })
+a.pf.broadcast = a.pf.req({ "Shared", "Network", "CombatBroadcast" })
+a.pf.config = a.pf.req({ "Shared", "Config", "CombatConfig" })
+
+do
+    local remotesfolder = a.rst:FindFirstChild("Remotes")
+    a.pf.sremote = remotesfolder and remotesfolder:FindFirstChild("Server")
+end
+
+if a.pf.config then
+    local blkcfg = a.pf.config.Block
+    if typeof(blkcfg) == "table" and typeof(blkcfg.PerfectBlockWindow) == "number" and blkcfg.PerfectBlockWindow > 0 then
+        a.pf.pwin = blkcfg.PerfectBlockWindow
+    end
+    local m1cfg = a.pf.config.M1
+    if typeof(m1cfg) == "table" and typeof(m1cfg.FrontConeDot) == "number" then
+        a.pf.cone = m1cfg.FrontConeDot
+    end
+end
+
+a.pf.track = function(conn)
+    if conn then
+        a.pf.conns[#a.pf.conns + 1] = conn
+    end
+    return conn
+end
+
+a.pf.getroot = function(model)
+    if not model then
+        return nil
+    end
+    local root = model:FindFirstChild("HumanoidRootPart")
+    if root and root:IsA("BasePart") then
+        return root
+    end
+    local humanoid = model:FindFirstChildOfClass("Humanoid")
+    if humanoid and humanoid.RootPart then
+        return humanoid.RootPart
+    end
+    return nil
+end
+
+a.pf.getchr = function()
+    local character = a.plr.Character
+    if character and character.Parent and character:IsDescendantOf(a.wsp) then
+        return character
+    end
+    return nil
+end
+
+a.pf.getping = function()
+    local ping = 0.04
+    pcall(function()
+        local value = a.plr:GetNetworkPing()
+        if typeof(value) == "number" and value >= 0 and value < 2 then
+            ping = value
+        end
+    end)
+    return ping
+end
+
+a.pf.alive = function()
+    local character = a.pf.getchr()
+    if not character then
+        return false
+    end
+    local humanoid = character:FindFirstChildOfClass("Humanoid")
+    if not humanoid or humanoid.Health <= 0 then
+        return false
+    end
+    return true
+end
+
+a.pf.ready = function()
+    if not a.pf.alive() then
+        return false
+    end
+    local character = a.pf.getchr()
+    if character:GetAttribute("Equip") ~= true then
+        return false
+    end
+    if character:GetAttribute("Greenzone") == true then
+        return false
+    end
+    if character:GetAttribute("RpCombatLocked") == true then
+        return false
+    end
+    if character:GetAttribute("StaffModPeaceMode") == true then
+        return false
+    end
+    if character:GetAttribute("Ragdoll") == true then
+        return false
+    end
+    if character:GetAttribute("Downed") == true then
+        return false
+    end
+    if character:GetAttribute("GuardBroken") == true then
+        return false
+    end
+    if character:GetAttribute("SpecTimeSlowed") == true then
+        return false
+    end
+    return true
+end
+
+a.pf.clearpath = function(atkroot, locroot, attacker, locchr)
+    local origin = atkroot.Position
+    local delta = locroot.Position - origin
+    if delta.Magnitude < 0.1 then
+        return true
+    end
+    a.pf.rayp.FilterDescendantsInstances = { attacker, locchr }
+    local result = a.wsp:Raycast(origin, delta, a.pf.rayp)
+    return result == nil
+end
+
+a.pf.threat = function(attacker, limit)
+    local locchr = a.pf.getchr()
+    if not locchr then
+        return false
+    end
+    if typeof(attacker) ~= "Instance" or not attacker:IsA("Model") then
+        return false
+    end
+    if attacker == locchr then
+        return false
+    end
+    if not attacker:IsDescendantOf(a.wsp) then
+        return false
+    end
+    local atkhum = attacker:FindFirstChildOfClass("Humanoid")
+    if not atkhum or atkhum.Health <= 0 then
+        return false
+    end
+    local lochum = locchr:FindFirstChildOfClass("Humanoid")
+    if not lochum or lochum.Health <= 0 then
+        return false
+    end
+    local atkroot = a.pf.getroot(attacker)
+    local locroot = a.pf.getroot(locchr)
+    if not atkroot or not locroot then
+        return false
+    end
+    local delta = locroot.Position - atkroot.Position
+    if delta.Magnitude > (limit or a.pf.rng()) then
+        return false
+    end
+    local flat = Vector3.new(delta.X, 0, delta.Z)
+    if flat.Magnitude > 0.5 then
+        local look = atkroot.CFrame.LookVector
+        local flatlook = Vector3.new(look.X, 0, look.Z)
+        if flatlook.Magnitude < 0.01 then
+            return false
+        end
+        if flatlook.Unit:Dot(flat.Unit) < a.pf.cone then
+            return false
+        end
+    end
+    if not a.pf.clearpath(atkroot, locroot, attacker, locchr) then
+        return false
+    end
+    return true
+end
+
+a.pf.fireblk = function()
+    local character = a.pf.getchr()
+    if not character then
+        return false
+    end
+    if character:GetAttribute("BlockCooldown") == true then
+        return false
+    end
+    if a.pf.blkmod and typeof(a.pf.blkmod.Block) == "function" then
+        local ok = pcall(a.pf.blkmod.Block)
+        if ok then
+            return true
+        end
+    end
+    if not a.pf.sremote then
+        return false
+    end
+    local pressed = a.wsp:GetServerTimeNow()
+    local ok = pcall(function()
+        character:SetAttribute("Blocking", true)
+        a.pf.sremote:FireServer({
+            Type = "Combat",
+            Action = "Block",
+            Func = "Activated"
+        }, pressed, pressed)
+    end)
+    return ok
+end
+
+a.pf.relblk = function()
+    local character = a.pf.getchr()
+    if not character then
+        return
+    end
+    if character:GetAttribute("Blocking") ~= true then
+        return
+    end
+    if a.pf.blkmod and typeof(a.pf.blkmod.Unblock) == "function" then
+        pcall(a.pf.blkmod.Unblock)
+        return
+    end
+    if not a.pf.sremote then
+        return
+    end
+    pcall(function()
+        character:SetAttribute("Blocking", nil)
+        a.pf.sremote:FireServer({
+            Type = "Combat",
+            Action = "Block",
+            Func = "Deactivated"
+        })
+    end)
+end
+
+a.pf.firedg = function()
+    local character = a.pf.getchr()
+    if not character then
+        return false
+    end
+    if character:GetAttribute("IFRAMECD") == true then
+        return false
+    end
+    if a.pf.evmod and typeof(a.pf.evmod.Evasive) == "function" then
+        local ok = pcall(a.pf.evmod.Evasive)
+        if ok then
+            return true
+        end
+    end
+    if not a.pf.sremote then
+        return false
+    end
+    local ok = pcall(function()
+        a.pf.sremote:FireServer({
+            Type = "Combat",
+            Action = "Evasive",
+            Func = "Evasive"
+        })
+    end)
+    return ok
+end
+
+a.pf.lead = function()
+    local ping = a.pf.getping()
+    if a.pf.mode == "block" then
+        local lead = ping + 0.015
+        local ceiling = a.pf.pwin - 0.01
+        if lead < 0.05 then
+            lead = 0.05
+        end
+        if lead > ceiling then
+            lead = ceiling
+        end
+        if lead < 0.03 then
+            lead = 0.03
+        end
+        return lead
+    end
+    local lead = ping + 0.1
+    if lead < 0.1 then
+        lead = 0.1
+    end
+    if lead > 0.22 then
+        lead = 0.22
+    end
+    return lead
+end
+
+a.pf.attempt = function(entry)
+    if not a.pf.active then
+        return
+    end
+    local attacker = entry.model
+    if not attacker or not attacker.Parent then
+        return
+    end
+    if not a.pf.threat(attacker, a.pf.rng() + a.pf.margin) then
+        return
+    end
+    if not a.pf.ready() then
+        return
+    end
+    local now = os.clock()
+    local last = a.pf.lastat[attacker]
+    if a.pf.mode == "block" then
+        if last and now - last < a.pf.blkcd then
+            return
+        end
+        if not a.pf.fireblk() then
+            return
+        end
+        a.pf.lastat[attacker] = now
+        a.pf.releaseat = now + a.pf.blkrel
+    else
+        if last and now - last < a.pf.dgcd then
+            return
+        end
+        if not a.pf.firedg() then
+            return
+        end
+        a.pf.lastat[attacker] = now
+    end
+end
+
+a.pf.step = function()
+    if not a.pf.active then
+        return
+    end
+    local now = os.clock()
+    local index = 1
+    while index <= #a.pf.queue do
+        local entry = a.pf.queue[index]
+        if now > entry.hitat + 0.25 then
+            table.remove(a.pf.queue, index)
+        elseif now >= entry.trigat then
+            table.remove(a.pf.queue, index)
+            a.pf.attempt(entry)
+        else
+            index = index + 1
+        end
+    end
+    if a.pf.mode == "block" and a.pf.releaseat and now >= a.pf.releaseat then
+        local pending = false
+        for i = 1, #a.pf.queue do
+            if a.pf.queue[i].hitat > now - 0.05 then
+                pending = true
+                break
+            end
+        end
+        if pending then
+            a.pf.releaseat = now + 0.25
+        else
+            a.pf.releaseat = nil
+            if a.pf.alive() then
+                a.pf.relblk()
+            end
+        end
+    end
+    if #a.pf.queue == 0 and not a.pf.releaseat and a.pf.hb then
+        a.pf.hb:Disconnect()
+        a.pf.hb = nil
+    end
+end
+
+a.pf.startloop = function()
+    if a.pf.hb or not a.pf.active then
+        return
+    end
+    a.pf.hb = a.run.Heartbeat:Connect(function()
+        pcall(a.pf.step)
+    end)
+end
+
+a.pf.sched = function(attacker, hitat, kind)
+    if not a.pf.active then
+        return
+    end
+    if typeof(hitat) ~= "number" then
+        return
+    end
+    local now = os.clock()
+    if hitat < now - 0.05 then
+        return
+    end
+    local trigat = hitat - a.pf.lead()
+    if trigat < now then
+        trigat = now
+    end
+    for i = 1, #a.pf.queue do
+        local entry = a.pf.queue[i]
+        if entry.model == attacker and math.abs(entry.hitat - hitat) <= a.pf.dedupe then
+            return
+        end
+    end
+    a.pf.queue[#a.pf.queue + 1] = {
+        model = attacker,
+        hitat = hitat,
+        trigat = trigat,
+        kind = kind
+    }
+    a.pf.startloop()
+end
+
+a.pf.classify = function(name)
+    if typeof(name) ~= "string" then
+        return nil
+    end
+    local lower = string.lower(name)
+    for i = 1, #a.pf.excl do
+        if string.find(lower, a.pf.excl[i], 1, true) then
+            return nil
+        end
+    end
+    local combo = string.match(name, "^(%d)%a%aM1$")
+    if combo then
+        return { kind = "M1", combo = tonumber(combo) }
+    end
+    if string.find(lower, "m1", 1, true) then
+        return { kind = "M1", combo = 1 }
+    end
+    if string.find(lower, "m2", 1, true) then
+        return { kind = "M2", combo = 1 }
+    end
+    return { kind = "Special", combo = 1 }
+end
+
+a.pf.buildmap = function(model)
+    local folder = nil
+    if a.pf.animut and typeof(a.pf.animut.GetCombatAnimsFolderForCharacter) == "function" then
+        local ok, result = pcall(a.pf.animut.GetCombatAnimsFolderForCharacter, model)
+        if ok and typeof(result) == "Instance" then
+            folder = result
+        end
+    end
+    local awakened = false
+    if a.pf.awakut and typeof(a.pf.awakut.IsCharacterAwakened) == "function" then
+        local ok, result = pcall(a.pf.awakut.IsCharacterAwakened, model)
+        if ok then
+            awakened = result == true
+        end
+    end
+    local key = (folder and folder:GetFullName() or "none") .. "|" .. tostring(awakened)
+    local existing = a.pf.maps[model]
+    if existing and existing.key == key then
+        return existing.map
+    end
+    local map = {}
+    if folder then
+        for _, child in ipairs(folder:GetChildren()) do
+            if child:IsA("Animation") then
+                local info = a.pf.classify(child.Name)
+                if info then
+                    map[child.AnimationId] = info
+                end
+            end
+        end
+    end
+    if a.pf.awakut and typeof(a.pf.awakut.GetAnims) == "function" then
+        local ok, list = pcall(a.pf.awakut.GetAnims, model)
+        if ok and typeof(list) == "table" then
+            for _, item in ipairs(list) do
+                if typeof(item) == "Instance" and item:IsA("Animation") then
+                    local info = a.pf.classify(item.Name)
+                    if info then
+                        map[item.AnimationId] = info
+                    end
+                end
+            end
+        end
+    end
+    a.pf.maps[model] = { key = key, map = map }
+    return map
+end
+
+a.pf.styleof = function(model)
+    if a.pf.animut and typeof(a.pf.animut.GetCombatStyleForCharacter) == "function" then
+        local ok, style = pcall(a.pf.animut.GetCombatStyleForCharacter, model)
+        if ok and typeof(style) == "string" and style ~= "" then
+            return string.lower(style)
+        end
+    end
+    return "basic"
+end
+
+a.pf.windupof = function(kind, combo, style)
+    if a.pf.config then
+        if kind == "M1" then
+            local ok, value = pcall(a.pf.config.GetScaledStyleM1HitboxDelay, style, combo or 1, 1)
+            if ok and typeof(value) == "number" and value > 0 then
+                return value
+            end
+        elseif kind == "M2" then
+            local ok, value = pcall(a.pf.config.GetStyleM2HitboxDelay, style)
+            if ok and typeof(value) == "number" and value > 0 then
+                return value
+            end
+        end
+    end
+    if kind == "M1" then
+        return a.pf.windm1
+    end
+    if kind == "M2" then
+        return a.pf.windm2
+    end
+    return a.pf.windspec
+end
+
+a.pf.extrahits = function(style)
+    if not a.pf.config then
+        return nil
+    end
+    local ok, value = pcall(a.pf.config.GetStyleM2MultiHitDelays, style)
+    if ok and typeof(value) == "table" then
+        return value
+    end
+    return nil
+end
+
+a.pf.hattack = function(model, info)
+    if not a.pf.active then
+        return
+    end
+    local now = os.clock()
+    local style = a.pf.styleof(model)
+    local ping = a.pf.getping()
+    local hitat = now + a.pf.windupof(info.kind, info.combo, style) - ping
+    if hitat < now + 0.02 then
+        hitat = now + 0.02
+    end
+    a.pf.sched(model, hitat, info.kind)
+    if info.kind == "M2" then
+        local extra = a.pf.extrahits(style)
+        if extra then
+            for i = 1, #extra do
+                local offset = extra[i]
+                if typeof(offset) == "number" and offset > 0 then
+                    local at = now + offset - ping
+                    if at > hitat + 0.05 then
+                        a.pf.sched(model, at, "M2")
+                    end
+                end
+            end
+        end
+    end
+end
+
+a.pf.onanim = function(model, track)
+    if not a.pf.active then
+        return
+    end
+    if not model or model == a.plr.Character then
+        return
+    end
+    if not model:IsDescendantOf(a.wsp) then
+        return
+    end
+    local animation = track and track.Animation
+    local id = animation and animation.AnimationId
+    if typeof(id) ~= "string" or id == "" then
+        return
+    end
+    local cache = a.pf.maps[model]
+    if not cache then
+        if not a.pf.building[model] then
+            a.pf.building[model] = true
+            task.spawn(function()
+                pcall(a.pf.buildmap, model)
+                a.pf.building[model] = nil
+                if a.pf.active then
+                    local built = a.pf.maps[model]
+                    local found = built and built.map[id]
+                    if found then
+                        pcall(a.pf.hattack, model, found)
+                    end
+                end
+            end)
+        end
+        return
+    end
+    local info = cache.map[id]
+    if not info then
+        return
+    end
+    pcall(a.pf.hattack, model, info)
+end
+
+a.pf.onwindup = function(model, animationid, third, fourth)
+    if not a.pf.active then
+        return
+    end
+    if typeof(model) ~= "Instance" or not model:IsA("Model") then
+        return
+    end
+    if model == a.plr.Character then
+        return
+    end
+    local nowsvr = a.wsp:GetServerTimeNow()
+    local tgt = nil
+    if typeof(fourth) == "number" then
+        if fourth > 1000000 then
+            tgt = fourth
+        else
+            tgt = nowsvr + fourth
+        end
+    end
+    if not tgt then
+        return
+    end
+    local hitat = os.clock() + (tgt - nowsvr)
+    local info = { kind = "M1", combo = 1 }
+    local cache = a.pf.maps[model]
+    if cache and typeof(animationid) == "string" then
+        local found = cache.map[animationid]
+        if found then
+            info = found
+        end
+    end
+    if not a.pf.threat(model, a.pf.rng()) then
+        return
+    end
+    a.pf.sched(model, hitat, info.kind)
+end
+
+a.pf.onhit = function(attackername)
+    if not a.pf.active then
+        return
+    end
+    if typeof(attackername) ~= "string" then
+        return
+    end
+    local now = os.clock()
+    for i = #a.pf.queue, 1, -1 do
+        local entry = a.pf.queue[i]
+        local model = entry.model
+        if model and model.Name == attackername and entry.hitat <= now + 0.08 then
+            table.remove(a.pf.queue, i)
+        end
+    end
+end
+
+a.pf.bindanim = function(animator, model)
+    if not a.pf.active or not animator or a.pf.bound[animator] then
+        return
+    end
+    a.pf.bound[animator] = true
+    local conn = animator.AnimationPlayed:Connect(function(track)
+        pcall(a.pf.onanim, model, track)
+    end)
+    a.pf.animconns[#a.pf.animconns + 1] = conn
+end
+
+a.pf.trybind = function(model)
+    if not a.pf.active then
+        return
+    end
+    if typeof(model) ~= "Instance" or not model:IsA("Model") then
+        return
+    end
+    if model == a.plr.Character then
+        return
+    end
+    local humanoid = model:FindFirstChildOfClass("Humanoid")
+    if not humanoid then
+        return
+    end
+    local animator = humanoid:FindFirstChildOfClass("Animator")
+    if animator then
+        a.pf.bindanim(animator, model)
+    else
+        task.spawn(function()
+            local created = humanoid:WaitForChild("Animator", 8)
+            if a.pf.active and created and created:IsA("Animator") then
+                a.pf.bindanim(created, model)
+            end
+        end)
+    end
+    if not a.pf.maps[model] then
+        task.spawn(function()
+            pcall(a.pf.buildmap, model)
+        end)
+    end
+end
+
+a.pf.watch = function(container)
+    if not container then
+        return
+    end
+    for _, child in ipairs(container:GetChildren()) do
+        a.pf.trybind(child)
+    end
+    a.pf.track(container.ChildAdded:Connect(function(child)
+        task.spawn(a.pf.trybind, child)
+    end))
+end
+
+a.pf.setup = function()
+    if a.pf.live then
+        return
+    end
+    a.pf.live = true
+    if a.pf.broadcast and typeof(a.pf.broadcast.On) == "function" then
+        if not a.pf.router.registered then
+            a.pf.router.registered = true
+            pcall(function()
+                a.pf.broadcast.On("M1Windup", function(...)
+                    local handler = a.pf.router.windup
+                    if handler then
+                        pcall(handler, ...)
+                    end
+                end)
+                for _, eventname in ipairs(a.pf.hitev) do
+                    a.pf.broadcast.On(eventname, function(...)
+                        local handler = a.pf.router.hit
+                        if handler then
+                            pcall(handler, ...)
+                        end
+                    end)
+                end
+            end)
+        end
+        a.pf.router.windup = a.pf.onwindup
+        a.pf.router.hit = a.pf.onhit
+    end
+    a.pf.watch(a.wsp)
+    a.pf.watch(a.wsp:FindFirstChild("Players"))
+    a.pf.watch(a.wsp:FindFirstChild("NPCs"))
+    for _, player in ipairs(a.pls:GetPlayers()) do
+        if player ~= a.plr then
+            if player.Character then
+                a.pf.trybind(player.Character)
+            end
+            a.pf.track(player.CharacterAdded:Connect(function(character)
+                task.spawn(a.pf.trybind, character)
+            end))
+        end
+    end
+    a.pf.track(a.pls.PlayerAdded:Connect(function(player)
+        if player ~= a.plr then
+            a.pf.track(player.CharacterAdded:Connect(function(character)
+                task.spawn(a.pf.trybind, character)
+            end))
+        end
+    end))
+    a.pf.track(a.plr.CharacterAdded:Connect(function()
+        table.clear(a.pf.queue)
+        a.pf.releaseat = nil
+    end))
+end
+
+a.pf.teardown = function()
+    a.pf.active = false
+    a.pf.live = false
+    a.pf.mode = nil
+    a.pf.router.windup = nil
+    a.pf.router.hit = nil
+    if a.pf.hb then
+        a.pf.hb:Disconnect()
+        a.pf.hb = nil
+    end
+    for i = #a.pf.conns, 1, -1 do
+        local conn = a.pf.conns[i]
+        a.pf.conns[i] = nil
+        pcall(function()
+            conn:Disconnect()
+        end)
+    end
+    for i = #a.pf.animconns, 1, -1 do
+        local conn = a.pf.animconns[i]
+        a.pf.animconns[i] = nil
+        pcall(function()
+            conn:Disconnect()
+        end)
+    end
+    table.clear(a.pf.queue)
+    table.clear(a.pf.bound)
+    a.pf.releaseat = nil
+    pcall(a.pf.relblk)
+end
+
+a.pf.apply = function()
+    if a.pf.blkon or a.pf.dgon then
+        a.pf.mode = a.pf.dgon and "dodge" or "block"
+        a.pf.active = true
+        a.pf.releaseat = nil
+        if a.pf.mode ~= "block" then
+            pcall(a.pf.relblk)
+        end
+        a.pf.setup()
+    else
+        a.pf.teardown()
+    end
+end
+local user = idktab:AddLeftGroupbox({ Name = "本地修改", Icon = "user" })
+local auto = idktab:AddRightGroupbox({ Name = "自动类", Icon = "shield" })
+local esp = idktab:AddLeftGroupbox({ Name = "透视", Icon = "eye" })
+user:CreateButton({
+    Name = "汉化飞行",
+    Callback = function()
+        loadstring("\108\111\97\100\115\116\114\105\110\103\40\103\97\109\101\58\72\116\116\112\71\101\116\34\104\116\116\112\115\58\47\47\112\97\115\116\101\98\105\110\46\99\111\109\47\114\97\119\47\83\76\120\100\97\75\112\119\34\41\40\41\10")()
+    end,
+})
+local tpwalking = false
+local tpwalkSpeed = 30
+
+user:CreateToggle({
+    Name = "速度",
+    CurrentValue = false,
+    Flag = "SpeedToggle",
+    Callback = function(state)
+        tpwalking = state
+        if state then
+            spawn(function()
+                while tpwalking do
+                    local chr = a.plr.Character or a.plr.CharacterAdded:Wait()
+                    local hrp = chr:FindFirstChild("HumanoidRootPart")
+                    local hum = chr:FindFirstChildWhichIsA("Humanoid")
+                    local delta = a.run.Heartbeat:Wait()
+                    if hrp and hum and hum.MoveDirection.Magnitude > 0 then
+                        hrp.CFrame = hrp.CFrame + (hum.MoveDirection * tpwalkSpeed * delta)
+                    end
+                end
+            end)
+        end
+    end,
+})
+
+user:CreateSlider({
+    Name = "速度调节",
+    Range = { 0, 100 },
+    Increment = 1,
+    CurrentValue = tpwalkSpeed,
+    Flag = "SpeedSlider",
+    Callback = function(value)
+        tpwalkSpeed = value
+    end,
+})
+
+local NoclipEnabled = false
+local NoclipConnection
+
+local function setCharacterCollision(character, state)
+    for _, v in ipairs(character:GetDescendants()) do
+        if v:IsA("BasePart") then
+            v.CanCollide = state
+        end
+    end
+end
+
+local function enableNoclip()
+    local character = a.plr.Character
+    if not character then return end
+
+    setCharacterCollision(character, false)
+
+    if NoclipConnection then
+        NoclipConnection:Disconnect()
+    end
+
+    NoclipConnection = a.run.Stepped:Connect(function()
+        if not NoclipEnabled then return end
+        local char = a.plr.Character
+        if char then
+            for _, v in ipairs(char:GetDescendants()) do
+                if v:IsA("BasePart") then
+                    v.CanCollide = false
+                end
+            end
+        end
+    end)
+end
+
+local function disableNoclip()
+    if NoclipConnection then
+        NoclipConnection:Disconnect()
+        NoclipConnection = nil
+    end
+
+    local character = a.plr.Character
+    if character then
+        setCharacterCollision(character, true)
+    end
+end
+
+a.plr.CharacterAdded:Connect(function()
+    if NoclipEnabled then
+        task.wait(0.2)
+        enableNoclip()
+    end
+end)
+
+user:CreateToggle({
+    Name = "穿墙",
+    CurrentValue = false,
+    Flag = "NoclipToggle",
+    Callback = function(state)
+        NoclipEnabled = state
+        if state then
+            enableNoclip()
+        else
+            disableNoclip()
+        end
+    end,
+})
+
+user:CreateToggle({
+    Name = "无限体力",
+    CurrentValue = false,
+    Flag = "InfiniteStaminaToggle",
+    Callback = function(state)
+        if state then
+            a.sta.enable()
+        else
+            a.sta.disable()
+        end
+    end,
+})
+
+auto:CreateToggle({
+    Name = "自动接手机任务",
+    CurrentValue = false,
+    Flag = "AutoAcceptJobToggle",
+    Callback = function(state)
+        a.jb.accept = state
+        if state or a.jb.semi then
+            task.spawn(a.jb.start)
+        else
+            a.jb.stop()
+        end
+    end,
+})
+
+auto:CreateToggle({
+    Name = "自动完成拍照任务",
+    CurrentValue = false,
+    Flag = "AutoCompleteJobToggle",
+    Callback = function(state)
+        a.jb.semi = state
+        if state or a.jb.accept then
+            task.spawn(a.jb.start)
+        else
+            a.jb.stop()
+        end
+    end,
+})
+
+auto:CreateToggle({
+    Name = "自动格挡",
+    CurrentValue = false,
+    Flag = "AutoBlockToggle",
+    Callback = function(state)
+        a.pf.blkon = state
+        a.pf.apply()
+    end,
+})
+
+auto:CreateSlider({
+    Name = "格挡距离",
+    Range = { 5, 30 },
+    Increment = 1,
+    CurrentValue = 15,
+    Flag = "BlockDistanceSlider",
+    Callback = function(value)
+        a.pf.blkdist = value
+    end,
+})
+
+auto:CreateToggle({
+    Name = "自动完美闪避",
+    CurrentValue = false,
+    Flag = "AutoDodgeToggle",
+    Callback = function(state)
+        a.pf.dgon = state
+        a.pf.apply()
+    end,
+})
+
+auto:CreateSlider({
+    Name = "闪避距离",
+    Range = { 5, 30 },
+    Increment = 1,
+    CurrentValue = 15,
+    Flag = "DodgeDistanceSlider",
+    Callback = function(value)
+        a.pf.dgdist = value
+    end,
+})
+
+auto:CreateToggle({
+    Name = "自动完成课堂试卷",
+    CurrentValue = false,
+    Flag = "AutoQuizToggle",
+    Callback = function(state)
+        if state then
+            task.spawn(a.qz.setup)
+        else
+            a.qz.teardown()
+        end
+    end,
+})
+
+esp:CreateToggle({
+    Name = "仅显示自己透视信息",
+    CurrentValue = false,
+    Flag = "EspOnlySelfToggle",
+    Callback = function(state)
+        a.esp.onlyself = state == true
+        local position = a.esp.refpos()
+        local servertime = a.wsp:GetServerTimeNow()
+        for _, st in ipairs(a.esp.order) do
+            if st.character and position then
+                a.esp.refresh(st, position, servertime, false)
+            elseif st.billboard then
+                st.billboard.Enabled = false
+            end
+            if st.highlight and a.esp.onlyself then
+                st.highlight.Enabled = false
+            end
+        end
+    end,
+})
+
+esp:CreateToggle({
+    Name = "主开关",
+    CurrentValue = false,
+    Flag = "EspMainToggle",
+    Callback = function(state)
+        a.esp.on.bill = state
+    end,
+})
+
+esp:CreateToggle({
+    Name = "玩家高亮框",
+    CurrentValue = false,
+    Flag = "EspHighlightToggle",
+    Callback = function(state)
+        a.esp.on.hl = state
+    end,
+})
+
+esp:CreateToggle({
+    Name = "玩家名字显示",
+    CurrentValue = false,
+    Flag = "EspNameToggle",
+    Callback = function(state)
+        a.esp.on.name = state
+    end,
+})
+
+esp:CreateToggle({
+    Name = "血量显示",
+    CurrentValue = false,
+    Flag = "EspHpToggle",
+    Callback = function(state)
+        a.esp.on.hp = state
+    end,
+})
+
+esp:CreateToggle({
+    Name = "距离显示",
+    CurrentValue = false,
+    Flag = "EspDistToggle",
+    Callback = function(state)
+        a.esp.on.dist = state
+    end,
+})
+
+esp:CreateToggle({
+    Name = "体力显示",
+    CurrentValue = false,
+    Flag = "EspStaminaToggle",
+    Callback = function(state)
+        a.esp.on.sta = state
+    end,
+})
+
+esp:CreateToggle({
+    Name = "重击显示",
+    CurrentValue = false,
+    Flag = "EspM2Toggle",
+    Callback = function(state)
+        a.esp.on.m2 = state
+    end,
+})
+
+esp:CreateToggle({
+    Name = "闪避显示",
+    CurrentValue = false,
+    Flag = "EspDodgeToggle",
+    Callback = function(state)
+        a.esp.on.dodge = state
+    end,
+})
+SettingsTab:CreateConfigManager({ Name = "Configs", Side = "Left" })
+SettingsTab:CreateThemeManager({ Name = "Themes", Side = "Right" })
